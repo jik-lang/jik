@@ -36,7 +36,11 @@ func solve_binary_expression(solver: solver::Solver, foreign mod: module::Module
     end
     type_id := rules::binary_result(mod.type_store, binary.op, left_type?, right_type?)
     if type_id is None:
-        solver::report(solver, diagnostics, node, "invalid numeric operands", "operator does not support these operand types")
+        if binary.op == ast::BinaryOp.IN:
+            solver::report(solver, diagnostics, node, "invalid dictionary membership", "in requires a String key and a Dict[T]")
+        else:
+            solver::report(solver, diagnostics, node, "invalid numeric operands", "operator does not support these operand types")
+        end
         return
     end
     solver::bind_type(solver, result_slot, type_id?, mod.type_store, diagnostics, node)

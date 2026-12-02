@@ -1,0 +1,61 @@
+use "jik/region"
+
+struct Calls:
+    key: int
+    dict: int
+end
+
+
+func counted_key(calls: Calls, r: Region) -> String:
+    calls.key += 1
+    return "present"
+end
+
+
+func counted_dict(calls: Calls, r: Region) -> Dict[int]:
+    calls.dict += 1
+    return {"present": 1}
+end
+
+
+func contains(key, values: Dict[Option[int]]):
+    return key in values
+end
+
+
+func check_allocations(foreign values: Dict[Option[int]]):
+    hit := "present"
+    miss := "missing"
+    before := region::used_bytes(.values)
+    for i = 0, 100:
+        assert(contains(hit, values) and not contains(miss, values))
+    end
+    assert(region::used_bytes(.values) == before)
+end
+
+
+func main():
+    values: Dict[Option[int]]
+    assert(not ("present" in values))
+    values["present"] = None
+    values[""] = Some{0}
+    digits := ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+    for first in digits:
+        for second in digits:
+            values[concat(first, second)] = Some{1}
+        end
+    end
+    assert("present" in values and "" in values or "missing" in values)
+    assert("99" in values and not ("missing" in values))
+    for key, value in values:
+        assert(key in values)
+    end
+    check_allocations(values)
+    clear(values)
+    assert(not ("present" in values) and not ("99" in values))
+
+    calls := Calls{}
+    assert(counted_key(calls) in counted_dict(calls))
+    assert(calls.key == 1 and calls.dict == 1)
+    println("membership passed")
+end

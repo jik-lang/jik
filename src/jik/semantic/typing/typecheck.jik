@@ -736,7 +736,11 @@ func check_expression_with_region(ctx: context::ModuleContext, id: int, allow_vo
         end
         expected := rules::binary_result(store, binary.op, left?, right?)
         if expected is None:
-            diag::error(diagnostics, "invalid numeric operands", "operator does not support these operand types", Some{node.span})
+            if binary.op == ast::BinaryOp.IN:
+                diag::error(diagnostics, "invalid dictionary membership", "in requires a String key and a Dict[T]", Some{node.span})
+            else:
+                diag::error(diagnostics, "invalid numeric operands", "operator does not support these operand types", Some{node.span})
+            end
             return None
         end
         require_equal(ctx, expected?, result?, node)

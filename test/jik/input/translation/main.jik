@@ -3,4 +3,6 @@ use "dependency"
 func main():
     value := must dependency::answer()
     println(value)
+    values := {"present": value}
+    assert("present" in values and not ("missing" in values))
 end

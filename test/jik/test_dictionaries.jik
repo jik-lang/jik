@@ -2,6 +2,8 @@ use "jik/testing" as test
 
 use "support"
 use "test_strings"
+use "test_help_env" as helpers
+use "language/utils"
 use "../../src/jik/language/types"
 use "../../src/jik/semantic/typing/typecheck"
 use "../../src/jik/language/region_source"
@@ -87,6 +89,15 @@ func test_errors(ts) -> void:
     test_strings::check_error(ts, "func bad():\n    values := {\"key\": 1}\n    for key, value in values:\n    end\n    result := value\nend\n", "semantic analysis")
     test_strings::check_error(ts, "func bad(values: Dict[Region]):\nend\n", "invalid dictionary type")
     test_strings::check_error(ts, "struct Invalid:\n    values: Dict[void]\nend\n", "invalid dictionary type")
+    test_strings::check_error(ts, "func bad(values: Dict[int]):\n    return 42 in values\nend\n", "type inference conflict")
+    test_strings::check_error(ts, "func bad(values: Vec[String]):\n    return \"key\" in values\nend\n", "invalid dictionary membership")
+end
+
+
+func test_membership(ts) -> void:
+    tool := utils::compiler_command(_)
+    fixture := "test/jik/input/dictionaries/membership.jik"
+    test::suite_assert(ts, helpers::capture(tool, ["run", fixture]) == "membership passed\n", site())
 end
 
 
@@ -123,6 +134,7 @@ func run_tests(ts) -> void:
     test_types_and_iteration(ts)
     test_context_regions_and_safety(ts)
     test_local_iteration_safety(ts)
+    test_membership(ts)
     test_errors(ts)
     test_checked_metadata(ts)
     test_parser_recovery(ts)

@@ -681,6 +681,15 @@ throws func emit_expression(body: BodyContext, mod: module::Module, id: int) -> 
             try emit_call(body, mod, node, "")
         end
     case BINARY{binary}:
+        if binary.op == ast::BinaryOp.IN:
+            backend::write_collection_name(g, mod.type_store, mod.ast.nodes[binary.right].inferred_type?)
+            g.output.write("_has(")
+            try emit_expression(body, mod, binary.right)
+            g.output.write(", ")
+            try emit_expression(body, mod, binary.left)
+            g.output.write(")")
+            return
+        end
         if mod.ast.nodes[binary.left].inferred_type? == types::atom(mod.type_store, types::Atom.STRING):
             g.output.write("(jik_string_cmp(")
             try emit_expression(body, mod, binary.left)

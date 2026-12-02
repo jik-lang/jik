@@ -499,7 +499,7 @@ end
 
 throws func parse_comparison(p: state::Parser) -> int:
     left := try parse_additive(p)
-    while p.current_type() == token::TokenType.OP_LT or p.current_type() == token::TokenType.OP_GT or p.current_type() == token::TokenType.OP_LE or p.current_type() == token::TokenType.OP_GE or p.current_type() == token::TokenType.OP_EQ or p.current_type() == token::TokenType.OP_NE:
+    while p.current_type() == token::TokenType.OP_LT or p.current_type() == token::TokenType.OP_GT or p.current_type() == token::TokenType.OP_LE or p.current_type() == token::TokenType.OP_GE or p.current_type() == token::TokenType.OP_EQ or p.current_type() == token::TokenType.OP_NE or p.current_type() == token::TokenType.KWD_IN:
         tok := p.advance()
         right := try parse_additive(p)
         op := ast::BinaryOp.LT
@@ -513,6 +513,8 @@ throws func parse_comparison(p: state::Parser) -> int:
             op = ast::BinaryOp.EQ
         elif tok.type == token::TokenType.OP_NE:
             op = ast::BinaryOp.NE
+        elif tok.type == token::TokenType.KWD_IN:
+            op = ast::BinaryOp.IN
         end
         left = p.ast.add_binary(left, right, op)
     end

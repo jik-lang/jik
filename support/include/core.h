@@ -1079,6 +1079,7 @@ jik_concat(JikString **strings, size_t n, JikRegion *a)
                          char             *dbg_info);                                      \
     struct dict_option_type *dict_name##_get(                                                      \
         struct dict_name *ht, JikString *key, char *dbg_info);                                     \
+    bool           dict_name##_has(struct dict_name *ht, JikString *key);                          \
     JikString     *dict_name##_tostr(struct dict_name *ht, JikRegion *a);                           \
     size_t         dict_name##_size(struct dict_name *ht, char *dbg_info);
 
@@ -1198,6 +1199,13 @@ jik_concat(JikString **strings, size_t n, JikRegion *a)
             return dict_option_type##_some(item->val, ht->jik_region);                                 \
         }                                                                                          \
         return dict_option_type##_none(ht->jik_region);                                                \
+    }                                                                                              \
+                                                                                                   \
+    bool dict_name##_has(struct dict_name *ht, JikString *key)                                     \
+    {                                                                                              \
+        struct dict_name##_item *item =                                                            \
+            dict_name##_find_entry(ht->items, ht->capacity, key->data);                              \
+        return item && item->ok;                                                                   \
     }                                                                                              \
                                                                                                    \
     size_t dict_name##_size(struct dict_name *ht, char *dbg_info) { return ht->size; }

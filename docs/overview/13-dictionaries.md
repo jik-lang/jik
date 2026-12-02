@@ -58,7 +58,21 @@ print(counts["apple"]?)
 
 This throws a runtime error if the key is missing.
 
-### 13.3 Dictionary iteration
+### 13.3 Dictionary membership
+
+Use `key in dict` to check whether a string key exists:
+
+```jik
+if "apple" in counts:
+    println("apples are listed")
+end
+```
+
+The result is a `bool`. A key stored with the value `None` is still present.
+The lookup allocates no option wrapper, and the key can belong to a different region.
+Use `not (key in dict)` to check for an absent key.
+
+### 13.4 Dictionary iteration
 
 This is achieved using a `for` loop:
 

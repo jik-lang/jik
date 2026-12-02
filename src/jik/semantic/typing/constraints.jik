@@ -223,6 +223,9 @@ func collect_expression_constraints(solver: solver::Solver, foreign modules: Vec
         if ast::is_comparison(binary.op):
             solver::bind_type(solver, expression_slot, types::atom(store, types::Atom.BOOL), store, diagnostics, node)
         end
+        if binary.op == ast::BinaryOp.IN:
+            solver::bind_type(solver, left_slot, types::atom(store, types::Atom.STRING), store, diagnostics, mod.ast.nodes[binary.left])
+        end
         if binary.op == ast::BinaryOp.MOD:
             solver::bind_type(solver, expression_slot, types::atom(store, types::Atom.INT), store, diagnostics, node)
         end

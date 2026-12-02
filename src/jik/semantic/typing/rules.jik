@@ -6,6 +6,12 @@ use "../../parser/ast"
 
 // Inference and checking share these rules without depending on either traversal.
 func binary_result(store: types::Store, op: ast::BinaryOp, left: int, right: int) -> Option[int]:
+    if op == ast::BinaryOp.IN:
+        if left == types::atom(store, types::Atom.STRING) and types::dict_element(store, right) is Some:
+            return Some{types::atom(store, types::Atom.BOOL)}
+        end
+        return None
+    end
     int_type := types::atom(store, types::Atom.INT)
     double_type := types::atom(store, types::Atom.DOUBLE)
     numeric := (left == int_type or left == double_type) and (right == int_type or right == double_type)

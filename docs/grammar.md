@@ -434,11 +434,13 @@ v is INT
 ### Comparison and Arithmetic
 
 ```ebnf
-comparison ::= term { ("==" | "!=" | "<" | ">" | "<=" | ">=") term }
+comparison ::= term { ("==" | "!=" | "<" | ">" | "<=" | ">=" | "in") term }
 term       ::= factor { ("+" | "-") factor }
 factor     ::= unary { ("*" | "/" | "%") unary }
 unary      ::= ( "not" | "-" | "must" ) unary | primary
 ```
+
+`key in dict` tests whether a `Dict[T]` contains a `String` key and returns a `bool`.
 
 ### Primary Expressions
 

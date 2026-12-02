@@ -392,6 +392,7 @@ enum BinaryOp:
     GE
     EQ
     NE
+    IN
     AND
     OR
 end
@@ -409,6 +410,7 @@ table BinaryOpText[BinaryOp] -> String:
     GE: ">="
     EQ: "=="
     NE: "!="
+    IN: "in"
     AND: "&&"
     OR: "||"
 end
@@ -428,7 +430,7 @@ end
 
 
 func is_comparison(op: BinaryOp) -> bool:
-    return op == BinaryOp.LT or op == BinaryOp.GT or op == BinaryOp.LE or op == BinaryOp.GE or op == BinaryOp.EQ or op == BinaryOp.NE
+    return op == BinaryOp.LT or op == BinaryOp.GT or op == BinaryOp.LE or op == BinaryOp.GE or op == BinaryOp.EQ or op == BinaryOp.NE or op == BinaryOp.IN
 end
 
 
