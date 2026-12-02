@@ -101,7 +101,8 @@ func test_vector_checks(ts: test::TestSuite, foreign workspace: String):
     end
     valid := must process::capture(executable, ["0"])
     test::suite_assert(ts, valid.code == 0 and bytes::len(valid.out) == 0 and bytes::len(valid.err) == 0, site())
-    for mode = 1, 7:
+    bounds_modes := [1, 2, 3, 4, 5, 6, 9, 10, 11]
+    for mode in bounds_modes:
         failed := must process::capture(executable, [string::from_int(mode)])
         diagnostic := text(failed.err)
         test::suite_assert(ts, failed.code != 0 and bytes::len(failed.out) == 0, site())

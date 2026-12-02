@@ -857,6 +857,7 @@ jik_concat(JikString **strings, size_t n, JikRegion *a)
     void vec_name##_extend(                                                                        \
         struct vec_name *v, struct vec_name *b, char *dbg_info);                  \
     vec_elem_type vec_name##_pop(struct vec_name *v, char *dbg_info);                              \
+    vec_elem_type vec_name##_pop_at(struct vec_name *v, int32_t idx, char *dbg_info);              \
     struct vec_name *vec_name##_slice(struct vec_name *v,                                          \
                                       int32_t start,                                                \
                                       bool start_omitted,                                           \
@@ -954,6 +955,21 @@ jik_concat(JikString **strings, size_t n, JikRegion *a)
         jik_die_if(v->size == 0, "cannot pop from empty vector\n  --> %s", dbg_info);              \
         v->size--;                                                                                 \
         return v->data[v->size];                                                                   \
+    }                                                                                              \
+                                                                                                   \
+    vec_elem_type vec_name##_pop_at(struct vec_name *v, int32_t idx, char *dbg_info)                \
+    {                                                                                              \
+        if (idx < 0 || (size_t)idx >= v->size) {                                                    \
+            jik_die("vector index out of bounds\n  --> %s", dbg_info);                              \
+        }                                                                                          \
+        size_t position = (size_t)idx;                                                             \
+        vec_elem_type item = v->data[position];                                                    \
+        size_t remaining = v->size - position - 1;                                                 \
+        if (remaining > 0) {                                                                       \
+            memmove(&v->data[position], &v->data[position + 1], remaining * sizeof(vec_elem_type)); \
+        }                                                                                          \
+        v->size--;                                                                                 \
+        return item;                                                                               \
     }                                                                                              \
                                                                                                    \
     struct vec_name *vec_name##_slice(struct vec_name *v,                                          \

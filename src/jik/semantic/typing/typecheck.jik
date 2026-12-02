@@ -111,10 +111,12 @@ func check_builtin(ctx: context::ModuleContext, node: ast::Node, result: int) ->
         end
         return Some{result}
     end
-    if len(call.arguments) != builtin::arity(kind):
+    if not builtin::accepts_arity(kind, len(call.arguments)):
         detail := " expects two arguments" if builtin::arity(kind) == 2 else " expects one argument"
         if kind == builtin::Kind.SITE or kind == builtin::Kind.ERROR_CODE:
             detail = " expects no arguments"
+        elif kind == builtin::Kind.POP:
+            detail = " expects a vector and optional int index"
         end
         diag::error(diagnostics, "call arity mismatch", concat(builtin::Names[kind], detail), Some{node.span})
         return None
@@ -210,6 +212,12 @@ func check_builtin(ctx: context::ModuleContext, node: ast::Node, result: int) ->
         end
         if kind == builtin::Kind.POP:
             require_equal(ctx, element?, result, node)
+            if len(call.arguments) == 2:
+                index := check_value(ctx, call.arguments[1])
+                if index is Some:
+                    require_equal(ctx, types::atom(store, types::Atom.INT), index?, mod.ast.nodes[call.arguments[1]])
+                end
+            end
         else:
             require_equal(ctx, types::atom(store, types::Atom.VOID), result, node)
             if kind == builtin::Kind.PUSH:

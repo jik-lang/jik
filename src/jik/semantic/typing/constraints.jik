@@ -249,13 +249,15 @@ func collect_expression_constraints(solver: solver::Solver, foreign modules: Vec
             elif kind == builtin::Kind.PUSH or kind == builtin::Kind.CLEAR or kind == builtin::Kind.ASSERT or kind == builtin::Kind.FAIL or builtin::is_output(kind):
                 solver::bind_type(solver, expression_slot, types::atom(store, types::Atom.VOID), store, diagnostics, node)
             end
-            if builtin::arity(kind) >= 0 and len(call.arguments) != builtin::arity(kind):
+            if not builtin::accepts_arity(kind, len(call.arguments)):
                 detail := " expects two arguments" if builtin::arity(kind) == 2 else " expects one argument"
                 if kind == builtin::Kind.SITE or kind == builtin::Kind.ERROR_CODE:
                     detail = " expects no arguments"
                 end
                 if kind == builtin::Kind.COPY:
                     detail = " expects a source and optional destination Region"
+                elif kind == builtin::Kind.POP:
+                    detail = " expects a vector and optional int index"
                 end
                 solver::report(solver, diagnostics, node, "call arity mismatch", concat(builtin::Names[kind], detail))
                 return expression_slot
@@ -298,6 +300,10 @@ func collect_expression_constraints(solver: solver::Solver, foreign modules: Vec
             if kind == builtin::Kind.ASSERT:
                 condition := mod.ast.nodes[call.arguments[0]]
                 solver::bind_type(solver, condition.inference_slot, types::atom(store, types::Atom.BOOL), store, diagnostics, condition)
+            end
+            if kind == builtin::Kind.POP and len(call.arguments) == 2:
+                index := mod.ast.nodes[call.arguments[1]]
+                solver::bind_type(solver, index.inference_slot, types::atom(store, types::Atom.INT), store, diagnostics, index)
             end
             if kind == builtin::Kind.COPY:
                 solver::unify_slots(solver, expression_slot, mod.ast.nodes[call.arguments[0]].inference_slot, store, diagnostics, node)

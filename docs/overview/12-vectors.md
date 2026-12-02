@@ -46,7 +46,8 @@ assert(pop(numbers) == 3)
 assert(len(numbers) == 1)
 ```
 
-`push`, `pop` and `len` are builtin functions which work on vectors and dictionaries.
+Use `pop(numbers, index)` or `numbers.pop(index)` to remove and return a specific
+element. The index is zero-based, and the remaining elements keep their order.
 
 ### 12.5 Slicing vectors
 

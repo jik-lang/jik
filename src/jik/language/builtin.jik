@@ -89,10 +89,19 @@ func arity(kind: Kind) -> int:
     if kind == Kind.SITE or kind == Kind.ERROR_CODE:
         return 0
     end
-    if is_output(kind) or kind == Kind.CONCAT or kind == Kind.FAIL:
+    if is_output(kind) or kind == Kind.CONCAT or kind == Kind.FAIL or kind == Kind.POP:
         return -1    // Variable arity; the owning type rule validates its range.
     end
     return 2 if kind == Kind.PUSH or kind == Kind.COPY or is_site_text(kind) else 1
+end
+
+
+func accepts_arity(kind: Kind, count: int) -> bool:
+    if kind == Kind.POP:
+        return count == 1 or count == 2
+    end
+    fixed := arity(kind)
+    return fixed < 0 or count == fixed
 end
 
 

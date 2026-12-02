@@ -57,19 +57,20 @@ v := [1, 2]
 push(v, 10)
 ```
 
-#### `pop(Vec[T]) -> T`
-Pops the last element from a vector of type `Vec[T]`.
+#### `pop(Vec[T][, int]) -> T`
+Removes and returns the element at the given zero-based index. Omit the index
+to remove the last element. An out-of-bounds index or an empty vector produces
+a runtime error.
 
-**Parameters**
-1. Vector
-
-**Returns**
-- A value of type `T`.
+Indexed removal shifts later elements left, preserving their order. Removal is
+allocation-free, and a composite result stays in the vector's region. Indexed
+`pop` checks bounds even with `--unsafe-no-bounds-checks`.
 
 **Example**
 ```jik
 v := [1, 2, 3]
 assert(pop(v) == 3)
+assert(v.pop(0) == 1)
 ```
 
 #### `len(T) -> int`

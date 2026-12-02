@@ -20,10 +20,11 @@ end
 
 
 func test_inference(ts) -> void:
-    text := "func consume(values, value):\n    push(values, value)\n    return pop(values)\nend\nfunc erase(values: Vec[int]):\n    clear(values)\nend\nfunc main():\n    values := [1]\n    result := consume(values, 42)\n    erase(values)\n    return result\nend\n"
+    text := "func consume(values, value):\n    push(values, value)\n    return pop(values)\nend\nfunc erase(values: Vec[int]):\n    clear(values)\nend\nfunc take(values: Vec[int], index):\n    return values.pop(index)\nend\nfunc main():\n    values := [1]\n    result := consume(values, 42)\n    erase(values)\n    return result\nend\n"
     comp := support::infer_source(text, 0)
     support::check_signature(ts, comp, "consume", "func(Vec[int], int) -> int")
     support::check_signature(ts, comp, "erase", "func(Vec[int]) -> void")
+    support::check_signature(ts, comp, "take", "func(Vec[int], int) -> int")
     typecheck::run(comp)
     regions::run(comp)
     test::suite_assert(ts, comp.diagnostics.error_count == 0, site())
@@ -141,9 +142,11 @@ func test_error_categories(ts) -> void:
         "func main():\n    value := push([1], 2)\nend\n",
         "func main():\n    value := clear([1])\nend\n",
         "func invalid(values: Vec[String]):\n    local := \"local\"\n    push(values, local)\nend\n",
-        "func invalid(r: Region) -> String:\n    local := [\"local\"]\n    return pop(local)\nend\n"
+        "func invalid(r: Region) -> String:\n    local := [\"local\"]\n    return pop(local)\nend\n",
+        "func invalid(r: Region) -> String:\n    local := [\"local\"]\n    return local.pop(0)\nend\n",
+        "func main():\n    values := [1]\n    values.pop(false)\nend\n"
     ]
-    summaries := ["call arity mismatch", "call arity mismatch", "call arity mismatch", "invalid vector argument", "invalid vector argument", "type inference conflict", "void value", "void value", "region mismatch", "cannot return local allocation"]
+    summaries := ["call arity mismatch", "call arity mismatch", "call arity mismatch", "invalid vector argument", "invalid vector argument", "type inference conflict", "void value", "void value", "region mismatch", "cannot return local allocation", "cannot return local allocation", "type inference conflict"]
     for index, text in cases:
         comp := analyze(text)
         test::suite_assert(ts, comp.diagnostics.error_count == 1, site())

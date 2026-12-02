@@ -1,6 +1,37 @@
 use "jik/string"
+use "jik/region"
 
 extern func vector_check_contract as check_contract(mode: int) -> int
+
+func counted_values(values: Vec[String], calls: Vec[int]) -> Vec[String]:
+    calls[0] += 1
+    return values
+end
+
+func counted_index(calls: Vec[int]) -> int:
+    calls[1] += 1
+    return 1
+end
+
+func remove_middle(values: Vec[String], calls: Vec[int]) -> String:
+    return counted_values(values, calls).pop(counted_index(calls))
+end
+
+func check_indexed_pop():
+    values := ["first", "second", "third", "fourth"]
+    alias := values
+    calls := [0, 0]
+    before := region::used_bytes(.values)
+    removed := remove_middle(values, calls)
+    assert(region::used_bytes(.values) == before)
+    assert(calls[0] == 1 and calls[1] == 1)
+    assert(removed == "second" and len(alias) == 3)
+    assert(alias[0] == "first" and alias[1] == "third" and alias[2] == "fourth")
+    assert(pop(values, 0) == "first")
+    assert(pop(values, 1) == "fourth")
+    assert(pop(values) == "third" and len(values) == 0)
+    assert(removed == "second")
+end
 
 func main(args: Vec[String]) -> int:
     if len(args) != 2:
@@ -14,6 +45,7 @@ func main(args: Vec[String]) -> int:
         values[0] = 33
         values[1] = 44
         assert(values[0] == 33 and values[1] == 44)
+        check_indexed_pop()
         return check_contract(mode)
     elif mode == 1:
         return values[2]
@@ -27,6 +59,12 @@ func main(args: Vec[String]) -> int:
         return empty[0]
     elif mode == 6:
         empty[0] = 55
+    elif mode == 9:
+        return pop(values, len(values))
+    elif mode == 10:
+        return values.pop(-1)
+    elif mode == 11:
+        return empty.pop(0)
     else:
         return check_contract(mode)
     end

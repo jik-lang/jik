@@ -399,9 +399,10 @@ throws func emit_builtin(body: BodyContext, mod: module::Module, node: ast::Node
         return
     end
     backend::write_collection_name(g, mod.type_store, mod.ast.nodes[argument].inferred_type?)
-    g.output.write(concat("_", builtin::Names[kind], "("))
+    indexed_pop := kind == builtin::Kind.POP and len(call.arguments) == 2
+    g.output.write(concat("_", builtin::Names[kind], "_at(" if indexed_pop else "("))
     try emit_expression(body, mod, argument)
-    if kind == builtin::Kind.PUSH:
+    if kind == builtin::Kind.PUSH or indexed_pop:
         g.output.write(", ")
         try emit_expression(body, mod, call.arguments[1])
     end

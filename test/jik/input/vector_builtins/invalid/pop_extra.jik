@@ -1,4 +1,4 @@
 func main():
     values := [1]
-    return pop(values, 2)
+    return pop(values, 0, 0)
 end
