@@ -252,35 +252,49 @@ throws func emit_copy_container(g: backend::Translation, mod: module::Module, id
     container := mod.type_store.types[id].kind.CONTAINER
     element := container.element_type
     if container.kind == types::Container.OPTION:
+        g.output.start_line()
         g.output.write("if (!src->is_some) return ")
         backend::write_option_name(g, id)
-        g.output.line("_none(r);")
+        g.output.write("_none(r);")
+        g.output.end_line()
+        g.output.start_line()
         g.output.write("return ")
         backend::write_option_name(g, id)
         g.output.write("_some(")
         write_copy_atom(g, mod.type_store, element, "src->val")
-        g.output.line(", r);")
+        g.output.write(", r);")
+        g.output.end_line()
         return
     end
+    g.output.start_line()
     try backend::write_type(g, mod, id, mod.ast.nodes[mod.ast.root])
     g.output.write(" dst = ")
     backend::write_collection_name(g, mod.type_store, id)
     if container.kind == types::Container.VECTOR:
-        g.output.line("_new(r, src->size);")
+        g.output.write("_new(r, src->size);")
+        g.output.end_line()
         g.output.line("for (size_t i = 0; i < src->size; i++) {")
+        g.output.indent()
+        g.output.start_line()
         g.output.write("dst->data[i] = ")
         write_copy_atom(g, mod.type_store, element, "src->data[i]")
-        g.output.line(";")
+        g.output.write(";")
+        g.output.end_line()
     else:
-        g.output.line("_new(r);")
+        g.output.write("_new(r);")
+        g.output.end_line()
         g.output.line("for (size_t i = 0; i < src->capacity; i++) {")
+        g.output.indent()
         g.output.line("if (!src->items[i].key) continue;")
         // The runtime setter duplicates keys into the destination region.
+        g.output.start_line()
         backend::write_dict_name(g, id)
         g.output.write("_set(dst, src->items[i].key, ")
         write_copy_atom(g, mod.type_store, element, "src->items[i].val")
-        g.output.line(", NULL);")
+        g.output.write(", NULL);")
+        g.output.end_line()
     end
+    g.output.dedent()
     g.output.line("}")
     g.output.line("return dst;")
 end
@@ -288,10 +302,12 @@ end
 
 throws func emit_copy_record(g: backend::Translation, mod: module::Module, id: int) -> void:
     definition := mod.type_store.types[id].kind.NAMED
+    g.output.start_line()
     try backend::write_type(g, mod, id, mod.ast.nodes[mod.ast.root])
     g.output.write(" dst = ")
     backend::write_record_name(g, id)
-    g.output.line("_new(r, src);")
+    g.output.write("_new(r, src);")
+    g.output.end_line()
     tagged := types::is_variant(mod.type_store, id)
     if tagged:
         g.output.line("switch (src->tag) {")
@@ -299,16 +315,20 @@ throws func emit_copy_record(g: backend::Translation, mod: module::Module, id: i
     for index, member in definition.member_types:
         if tagged:
             g.output.line(concat("case ", string::from_int(index), ":"))
+            g.output.indent()
         end
         if member == types::atom(mod.type_store, types::Atom.STRING):
+            g.output.start_line()
             g.output.write("dst->val." if tagged else "dst->")
             backend::write_field_name(g, definition.member_names[index])
             g.output.write(" = jik_string_new(src->val." if tagged else " = jik_string_new(src->")
             backend::write_field_name(g, definition.member_names[index])
-            g.output.line("->data, r);")
+            g.output.write("->data, r);")
+            g.output.end_line()
         end
         if tagged:
             g.output.line("break;")
+            g.output.dedent()
         end
     end
     if tagged:
@@ -341,22 +361,24 @@ throws func emit_copy_functions(g: backend::Translation) -> void:
                 continue
             end
             emitted.push(id)
+            g.output.start_line()
             g.output.write("static ")
             try backend::write_type(g, mod, id, node)
             g.output.write(" ")
             backend::write_copy_name(g, id)
             g.output.write("(")
             try backend::write_type(g, mod, id, node)
-            g.output.start_line()
             g.output.write(" src, ")
             c_names::write_atom_type(g.output, types::Atom.REGION)
             g.output.write("r) {")
             g.output.end_line()
+            g.output.indent()
             if types::is_record(mod.type_store, id):
                 try emit_copy_record(g, mod, id)
             else:
                 try emit_copy_container(g, mod, id)
             end
+            g.output.dedent()
             g.output.line("}")
         end
     end
