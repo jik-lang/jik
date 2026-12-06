@@ -1249,7 +1249,8 @@ throws func emit_must_wrapper(g: backend::Translation, mod: module::Module, id: 
     signature := mod.type_store.types[node.inferred_type?].kind.FUNCTION
     returns_value := signature.return_type != types::atom(mod.type_store, types::Atom.VOID)
     try emit_signature(g, mod, id, true)
-    g.output.line(" {")
+    g.output.write(" {")
+    g.output.end_line()
     g.output.indent()
     g.output.line("JikError jik_must_error = {0};")
     g.output.start_line()
@@ -1263,7 +1264,8 @@ throws func emit_must_wrapper(g: backend::Translation, mod: module::Module, id: 
         backend::write_parameter(g, mod, parameter_id)
         g.output.write(", ")
     end
-    g.output.line("&jik_must_error);")
+    g.output.write("&jik_must_error);")
+    g.output.end_line()
     g.output.line("jik_panic_on_error(&jik_must_error, jik_must_location);")
     if returns_value:
         g.output.line("return jik_must_value;")
