@@ -133,7 +133,7 @@ Example:
 jik tran hello.jik --embed-core
 ```
 
-### `jik check <filepath>`
+### `jik check <filepath> [options]`
 
 Check syntax, types, and regions without generating C or running a C compiler.
 
@@ -141,11 +141,15 @@ Options:
 
 - `--verbose`: Print detailed pipeline status information.
 - `--dump-ast`: Print the parsed syntax tree.
+- `--watch`: Check immediately and repeat when the entry file or an imported
+  source changes. Keep watching after errors, including missing imports.
+  Press Ctrl+C to stop.
 
 Example:
 
 ```sh
 jik check hello.jik
+jik check hello.jik --watch
 ```
 
 ### `jik test [input] [options]`

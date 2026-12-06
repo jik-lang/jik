@@ -27,6 +27,7 @@ end
 struct SourceManager:
     sources: Vec[SourceFile]    // Discovery order; each SourceFile.id equals its index here.
     source_id_by_path: Dict[int]    // Normalized filesystem path -> index in sources.
+    unreadable_paths: Vec[String]    // Normalized source paths that could not be read.
     stdlib_path: String    // Installation's jiklib directory, supplied by compiler construction.
     package_path: Option[String]    // Package repository root from JIK_PKG_PATH; None when unset.
 end
@@ -56,6 +57,7 @@ throws func add_source(sm: SourceManager, foreign path: String) -> int:
     try loaded := io::read_file(normalized, .sm):
         text = loaded
     except:
+        sm.unreadable_paths.push(normalized)
         msg := error_msg()
         code := error_code()
         prefix := "io::open: "

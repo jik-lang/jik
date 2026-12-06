@@ -1,6 +1,8 @@
 //! Parse check options and report source-analysis errors.
 
 use "jik/argparse" as ap
+use "jik/io"
+use "jik/time"
 
 use "../../compiler"
 use "../utils"
@@ -11,7 +13,78 @@ func make_parser(r: Region) -> ap::Parser:
     ap::set_description(parser, "Check Jik syntax, types and regions without generating C or invoking a C compiler.")
     ap::add_positional(parser, "input", "Input file")
     utils::add_diagnostic_options(parser)
+    ap::add_option(parser, "--watch", "", "Check again when a source file changes.")
     return parser
+end
+
+
+func read_source(foreign path: String, r: Region) -> Option[String]:
+    try text := io::read_file(path, r):
+        return Some{text}[r]
+    except:
+        return None
+    end
+end
+
+
+func sources_changed(snapshot: Dict[Option[String]]) -> bool:
+    for path, previous in snapshot:
+        current := read_source(path)
+        if current is Some:
+            if previous is None or current? != previous?:
+                return true
+            end
+        elif previous is Some:
+            return true
+        end
+    end
+    return false
+end
+
+
+// Keep compilation state and the contents being watched local to one pass.
+throws func check_and_wait(foreign config: compiler::Config, watched_paths: Dict[bool]) -> void:
+    comp := try compiler::new(copy(config))
+    passed := false
+    try comp.check():
+        passed = true
+        io::write_stderr("jik: check passed\n")
+    except:
+        if error_code() != compiler::ERROR_REPORTED:
+            io::write_stderr(concat("jik error: ", error_msg(), "\n"))
+        end
+    end
+
+    // A failed check can stop discovery early. Retain earlier paths until a
+    // successful check gives us the complete set of dependencies again.
+    if passed:
+        for path, active in watched_paths:
+            if active:
+                watched_paths[path] = false
+            end
+        end
+    end
+    snapshot: Dict[Option[String]]
+    for file in comp.program.sources.sources:
+        watched_paths[file.path] = true
+        snapshot[file.path] = Some{file.text}
+    end
+    for path in comp.program.sources.unreadable_paths:
+        watched_paths[path] = true
+        snapshot[path] = None
+    end
+    for path, active in watched_paths:
+        if active and snapshot[path] is None:
+            snapshot[path] = read_source(path, .snapshot)
+        end
+    end
+
+    while true:
+        time::sleep(250)
+        if sources_changed(snapshot):
+            return
+        end
+    end
 end
 
 
@@ -20,6 +93,13 @@ throws func run(args: Vec[String]) -> void:
     result := try ap::parse(parser, args)
     config := compiler::Config{input_path = result.positionals["input"]?}
     utils::apply_options(config, result)
+    if result.options["--watch"] is Some:
+        io::write_stderr("jik: watching for source changes (Ctrl+C to stop)\n")
+        watched_paths: Dict[bool]
+        while true:
+            try check_and_wait(config, watched_paths)
+        end
+    end
     comp := try compiler::new(config)
     try comp.check()
 end
