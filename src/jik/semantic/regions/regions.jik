@@ -322,6 +322,17 @@ func mark_foreign_argument_literal(mod: module::Module, id: int) -> void:
 end
 
 
+// Foreign Vec/Dict temporaries can borrow entries from other regions.
+// A dictionary lookup wraps a borrowed value in an Option in the dict's region.
+func may_have_mixed_entries(store: types::Store, value: ast::Node) -> bool:
+    if value.region_source.kind != region_source::Kind.FOREIGN:
+        return false
+    end
+    kind := store.types[value.inferred_type?].kind
+    return kind is CONTAINER and types::is_allocated(store, kind.CONTAINER.element_type)
+end
+
+
 func check_shared_call(ctx: context::ModuleContext, node: ast::Node) -> void:
     modules := ctx.program.modules
     mod := ctx.mod
@@ -549,9 +560,15 @@ func analyze_expression_regions(ctx: context::ModuleContext, id: int, scope: Ana
         else:
             target := call.target?
             callee := modules[target.source_id].ast.nodes[target.origin].kind.FUNCTION_DECL
+            // Even a region-safe callee can assume consistency within one ordinary argument.
             for index, argument in call.arguments:
-                if modules[target.source_id].ast.nodes[callee.parameters[index]].kind.PARAMETER.is_foreign:
+                parameter := modules[target.source_id].ast.nodes[callee.parameters[index]].kind.PARAMETER
+                if parameter.is_foreign:
                     mark_foreign_argument_literal(mod, argument)
+                elif may_have_mixed_entries(store, mod.ast.nodes[argument]):
+                    detail := concat("parameter '", parameter.name, "' of '", callee.name, "' requires the container and its contents to share a region")
+                    diag::error(diagnostics, "foreign container passed to ordinary parameter", detail, Some{mod.ast.nodes[argument].span})
+                    return
                 end
             end
             requires_shared_region = not callee.is_region_safe

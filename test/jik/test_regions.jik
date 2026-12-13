@@ -192,6 +192,7 @@ func run_tests(ts) -> void:
     test_allocated_type_classes(ts)
     test_foreign_parameters(ts)
     test_foreign_temporary(ts)
+    test_foreign_container_forwarding(ts)
     test_single_parameter_implicit_region(ts)
 end
 
@@ -213,6 +214,51 @@ func test_foreign_temporary(ts) -> void:
     test::suite_assert(ts, temporary.region_source.kind == region_source::Kind.LOCAL and function.needs_local_region, site())
     regions::run(comp)
     test::suite_assert(ts, comp.diagnostics.error_count == 0 and temporary.foreign_argument_literal, site())
+end
+
+
+func test_foreign_container_forwarding(ts) -> void:
+    expected := "foreign container passed to ordinary parameter"
+    check_error(ts, """
+struct Box:
+    data: Vec[int]
+end
+func link(boxes: Vec[Box]):
+    boxes[0].data = boxes[1].data
+end
+func forward(foreign boxes: Vec[Box]):
+    link(boxes)
+end
+func probe(outer: Box):
+    inner := Box{data = [20]}
+    forward([outer, inner])
+end
+""", expected)
+
+    // Region-safe callees and derived arguments must obey the same restriction.
+    check_error(ts, "func take(v: Vec[String]):\nend\nfunc bad(foreign v: Vec[String]):\n    alias := v\n    take((alias))\nend\n", expected)
+    check_error(ts, "func take(d: Dict[String]):\nend\nfunc bad(foreign d: Dict[String]):\n    take(d)\nend\n", expected)
+    check_error(ts, "func take(v: Option[Vec[int]]):\nend\nfunc bad(foreign d: Dict[Vec[int]]):\n    take(d[\"key\"])\nend\n", expected)
+    check_error(ts, "func link(foreign rows: Vec[Vec[int]]):\n    rows[0] = rows[1]\nend\n", "region mismatch")
+
+    text := """
+func bump(foreign rows: Vec[Vec[int]]):
+    rows[0][0] += 1
+end
+func forward(foreign rows: Vec[Vec[int]]):
+    bump(rows)
+end
+func take(values: Vec[int], counts: Dict[int], names: Vec[String]):
+end
+func probe(foreign values: Vec[int], foreign counts: Dict[int], foreign names: Vec[String]):
+    forward([values, [20]])
+    take(values, counts, copy(names))
+end
+"""
+    comp := support::infer_source(text, -1)
+    typecheck::run(comp)
+    regions::run(comp)
+    test::suite_assert(ts, comp.diagnostics.error_count == 0, site())
 end
 
 

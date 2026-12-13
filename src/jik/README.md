@@ -371,10 +371,14 @@ The emitter does not read this flag: ordinary constructors allocate local contai
 storage, copy vector elements or dictionary values as values/references, and use
 the usual dictionary-key copying. Composite entries are not deep-copied or moved
 to another region. The container lasts until the current function's local region
-is destroyed; there is no special release at the end of the call. The foreign
-parameter's existing restrictions prevent retaining or returning those references
-beyond the call. Explicitly allocated literals and
-already-bound containers do not acquire this exception.
+is destroyed. Explicitly allocated literals and already-bound containers do not
+acquire this exception.
+
+Before checking whether a call needs a shared region, `may_have_mixed_entries`
+checks for containers with a FOREIGN source and a composite element type.
+These arguments require a foreign parameter, even for single-argument and
+region-safe calls. The check includes Option because dictionary lookup can wrap
+a borrowed value in the dictionary's region.
 
 ## Struct documentation
 

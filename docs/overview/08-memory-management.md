@@ -271,9 +271,9 @@ same-region rule. The reason `foreign` exists is to provide a way to relax the
 same-region rule for arguments which do not participate in composite stores,
 but only need to be read from, or have their primitive contents changed.
 
-`foreign` should not be added only because a function reads an input. If the helper is 
-already inferred as region-safe, the compiler already permits its arguments to come from different
-regions without `foreign`.
+A region-safe helper can accept separate arguments from different regions without
+`foreign`. To accept a container whose **entries** may come from different regions,
+mark that parameter `foreign` too. See [temporary containers](#856-temporary-containers-passed-to-foreign-parameters).
 
 `foreign` has nothing to do with mutability. As long as the contents of a
 `foreign` composite argument are primitive (for example, non-composite), they
@@ -539,6 +539,20 @@ throws func capture(foreign program: String, foreign args: Vec[String], region: 
 
 Since `args` in `process::capture` is a `foreign` vector, at the call site the elements of the vector literal (e.g. the strings)
 need not be in the same region.
+
+When forwarding a `Vec[T]` or `Dict[T]` from a `foreign` parameter, the receiving
+parameter must also be `foreign` if `T` is composite (including `String`). An ordinary
+parameter assumes that the container and its contents share a region. This applies
+even to region-safe helpers and to aliases of the original container.
+
+For example, a helper that receives `foreign names: Vec[String]` can pass `names`
+to another `foreign` parameter, or pass `copy(names)` to an ordinary parameter.
+A copy is independent of the original. Forwarding a `Vec[int]` needs no such
+precaution because its elements are plain values.
+
+The same restriction applies to an `Option[T]` with a composite payload that
+comes from a `foreign` parameter. A dictionary lookup can allocate the option
+in the dictionary's region while its payload belongs to another region.
 
 
 #### 8.5.7 Region-safe builtins

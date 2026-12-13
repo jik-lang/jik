@@ -18,7 +18,7 @@ func counted_dict(calls: Calls, r: Region) -> Dict[int]:
 end
 
 
-func contains(key, values: Dict[Option[int]]):
+func contains(key, foreign values: Dict[Option[int]]):
     return key in values
 end
 
