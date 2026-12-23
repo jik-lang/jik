@@ -1,10 +1,10 @@
 [Back to overview](../overview.md)
 
-# 13. Dictionaries
+# 14. Dictionaries
 
 Dictionaries map **string keys** to values.
 
-### 13.1 Creating dictionaries
+### 14.1 Creating dictionaries
 
 Like vectors, we can create empty dictionaries from type descriptions:
 
@@ -27,7 +27,7 @@ commands := {
 }
 ```
 
-### 13.2 Dictionary lookup
+### 14.2 Dictionary lookup
 
 Access returns an `Option[T]`, where `T` is the dictionary value type.
 
@@ -58,7 +58,7 @@ print(counts["apple"]?)
 
 This throws a runtime error if the key is missing.
 
-### 13.3 Dictionary membership
+### 14.3 Dictionary membership
 
 Use `key in dict` to check whether a string key exists:
 
@@ -72,7 +72,7 @@ The result is a `bool`. A key stored with the value `None` is still present.
 The lookup allocates no option wrapper, and the key can belong to a different region.
 Use `not (key in dict)` to check for an absent key.
 
-### 13.4 Dictionary iteration
+### 14.4 Dictionary iteration
 
 This is achieved using a `for` loop:
 

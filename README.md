@@ -170,7 +170,7 @@ The extension provides syntax highlighting, import-aware standard-library comple
 - [Language overview](docs/overview.md)
 - [Region-based memory management](docs/overview/08-memory-management.md)
 - [CLI reference](docs/cli.md)
-- [Standard library documentation](docs/overview/19-standard-library.md)
+- [Standard library documentation](docs/overview/20-standard-library.md)
 - [Development notes and roadmap](docs/development.md)
 - [Official Jik website](https://jik-lang.org/)
 - [Join the Jik Discord community](https://discord.gg/cnA8X5yKeA)

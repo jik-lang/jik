@@ -15,14 +15,15 @@ This guide introduces Jik `0.1.0-beta.2` and shows how to write Jik programs.
 9. [Enumerations](overview/09-enumerations.md)
 10. [Options](overview/10-options.md)
 11. [Variants](overview/11-variants.md)
-12. [Vectors](overview/12-vectors.md)
-13. [Dictionaries](overview/13-dictionaries.md)
-14. [Tables](overview/14-tables.md)
-15. [Control Flow](overview/15-control-flow.md)
-16. [Error Handling](overview/16-error-handling.md)
-17. [Foreign Function Interface (C interop)](overview/17-ffi-c-interop.md)
-18. [Builtins](overview/18-builtins.md)
-19. [Standard Library](overview/19-standard-library.md)
+12. [Strings](overview/12-strings.md)
+13. [Vectors](overview/13-vectors.md)
+14. [Dictionaries](overview/14-dictionaries.md)
+15. [Tables](overview/15-tables.md)
+16. [Control Flow](overview/16-control-flow.md)
+17. [Error Handling](overview/17-error-handling.md)
+18. [Foreign Function Interface (C interop)](overview/18-ffi-c-interop.md)
+19. [Builtins](overview/19-builtins.md)
+20. [Standard Library](overview/20-standard-library.md)
 
 ---
 

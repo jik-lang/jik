@@ -1,6 +1,6 @@
 [Back to overview](../overview.md)
 
-# 14. Tables
+# 15. Tables
 
 Tables are fixed, module-level associations from every member of an enum, or every tag of a
 variant, to a value of one declared type. Their entries are initialized once and cannot be

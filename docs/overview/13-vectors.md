@@ -1,6 +1,6 @@
 [Back to overview](../overview.md)
 
-# 12. Vectors
+# 13. Vectors
 
 Vectors are dynamic arrays which can hold any type, primitive or composite.
 All elements in a vector need to be of the same type. Vector elements can be initialized
@@ -8,7 +8,7 @@ from any literal or composite object.
 
 Vector creation and initialization syntax is flexible, as there are multiple ways to do that:
 
-### 12.1 Vectors initialized from type
+### 13.1 Vectors initialized from type
 
 ```jik
 // create an empty vector of integers, which is initialized to an empty
@@ -16,7 +16,7 @@ Vector creation and initialization syntax is flexible, as there are multiple way
 v: Vec[int]
 ```
 
-### 12.2 Vectors initialized with a repeat initializer
+### 13.2 Vectors initialized with a repeat initializer
 
 ```jik
 // create a vector of 10 Persons with name "foo"
@@ -25,14 +25,14 @@ v := [10 of Person{name="foo"}]
 
 The form `[n of value]` creates a vector of length `n`, with each element initialized from `value`.
 
-### 12.3 Vectors initialized from arbitrary initializer
+### 13.3 Vectors initialized from arbitrary initializer
 
 ```jik
 v := [false, true, false]
 ```
 
 
-### 12.4 Basic operations with vectors
+### 13.4 Basic operations with vectors
 
 Examples.
 
@@ -49,7 +49,7 @@ assert(len(numbers) == 1)
 Use `pop(numbers, index)` or `numbers.pop(index)` to remove and return a specific
 element. The index is zero-based, and the remaining elements keep their order.
 
-### 12.5 Slicing vectors
+### 13.5 Slicing vectors
 
 Vectors support copying slices with half-open bounds:
 
@@ -66,7 +66,7 @@ non-negative integers; invalid bounds abort at runtime. Slice syntax is only
 available for vectors and strings, and slices cannot be assigned to.
 
 
-### 12.6 Iterating over vector elements
+### 13.6 Iterating over vector elements
 
 One can iterate over vector elements with a `for` loop:
 

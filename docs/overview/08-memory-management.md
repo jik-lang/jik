@@ -559,15 +559,14 @@ in the dictionary's region while its payload belongs to another region.
 
 All currently provided builtins except `push` are region-safe, so their calls
 do not need to satisfy the same-region rule. Some only inspect their composite
-arguments; others, such as `concat` and `copy`, explicitly identify the
-destination region for values they allocate.
+arguments. Others, such as `concat` and `copy`, let you choose the region for the result.
 
 `push` is checked as a store operation because it can retain its value argument
 in a vector. A `push` of a primitive value is region-safe; for a composite
 value, the compiler applies the usual store-safety checks.
 
-`concat` is still explicit about its destination region: its last argument must be a `Region`, and the returned `String` is allocated there.
-`copy` is also explicit about its destination region, but unlike ordinary calls its source value may come from any region.
+`concat` and `copy` allocate their results in the region supplied as the last argument.
+If you omit that argument, they use the local region `_`. Their inputs can come from any region.
 
 ```jik
 func show(foreign left: String, right: String, r: Region):
