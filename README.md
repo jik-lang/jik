@@ -115,16 +115,16 @@ end
 To start programming in Jik:
 
 - [download the latest release](../../releases/latest) for your platform
+  - On Windows, choose `*-windows-x64-toolchain.zip` for built-in GCC or the smaller `*-windows-x64.zip` if you already have a compatible C compiler.
 - extract the release archive
 - add the extracted directory to `PATH`
 - from the extracted directory, run `jik help` to confirm the executable works
-- `jik run` and `jik build` require a C compiler. Jik automatically looks for `clang`, `gcc`, then `cc` on `PATH`.
-To select a specific compiler, use the `--cc` flag or set the `JIK_CC` environment variable.
-    - Windows tip: For a simple GCC setup, download from [WinLibs](https://winlibs.com/), and add its `bin` directory to `PATH`
 - run the included hello example: `jik run examples/hello.jik`
 - generate C output: `jik tran examples/hello.jik`
 - build an executable: `jik build examples/hello.jik`
 
+Jik uses bundled GCC automatically when available. Otherwise, it looks for
+`clang`, `gcc`, then `cc` on `PATH`. Use `--cc` or `JIK_CC` to override this choice.
 Only `gcc` and `clang` host compilers were tested. MSVC was not tested.
 
 ## Explore more

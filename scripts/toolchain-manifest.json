@@ -1,0 +1,52 @@
+{
+  "format": 1,
+  "target": "x86_64-w64-mingw32",
+  "bootstrap": {
+    "name": "WinLibs",
+    "version": "16.2.0-mingw-w64ucrt-14.0.0-r1",
+    "url": "https://github.com/brechtsanders/winlibs_mingw/releases/download/16.2.0posix-14.0.0-ucrt-r1/winlibs-x86_64-posix-seh-gcc-16.2.0-mingw-w64ucrt-14.0.0-r1.zip",
+    "sha256": "c1f52294597c0b73786b2a78eb5d176d89226d2f21875eab75e783a8b1cefcc4",
+    "archive_name": "winlibs-x86_64-posix-seh-gcc-16.2.0-mingw-w64ucrt-14.0.0-r1.zip",
+    "extracted_directory": "mingw64"
+  },
+  "trees": [
+    "lib/gcc/x86_64-w64-mingw32/16.2.0/include",
+    "x86_64-w64-mingw32/include"
+  ],
+  "exclude_from_trees": ["*.idl"],
+  "files": [
+    "bin/gcc.exe", "bin/libiconv-2.dll", "bin/libwinpthread-1.dll",
+    "lib/gcc/x86_64-w64-mingw32/16.2.0/crtbegin.o",
+    "lib/gcc/x86_64-w64-mingw32/16.2.0/crtend.o",
+    "lib/gcc/x86_64-w64-mingw32/16.2.0/libgcc.a",
+    "lib/gcc/x86_64-w64-mingw32/16.2.0/libgcc_eh.a",
+    "libexec/gcc/x86_64-w64-mingw32/16.2.0/cc1.exe",
+    "libexec/gcc/x86_64-w64-mingw32/16.2.0/collect2.exe",
+    "libexec/gcc/x86_64-w64-mingw32/16.2.0/libgcc_s_seh-1.dll",
+    "libexec/gcc/x86_64-w64-mingw32/16.2.0/libgmp-10.dll",
+    "libexec/gcc/x86_64-w64-mingw32/16.2.0/libiconv-2.dll",
+    "libexec/gcc/x86_64-w64-mingw32/16.2.0/libisl-23.dll",
+    "libexec/gcc/x86_64-w64-mingw32/16.2.0/liblto_plugin.dll",
+    "libexec/gcc/x86_64-w64-mingw32/16.2.0/libmpc-3.dll",
+    "libexec/gcc/x86_64-w64-mingw32/16.2.0/libmpfr-6.dll",
+    "libexec/gcc/x86_64-w64-mingw32/16.2.0/libwinpthread-1.dll",
+    "libexec/gcc/x86_64-w64-mingw32/16.2.0/libzstd.dll",
+    "libexec/gcc/x86_64-w64-mingw32/16.2.0/zlib1.dll",
+    "x86_64-w64-mingw32/bin/as.exe",
+    "x86_64-w64-mingw32/bin/ld.exe",
+    "x86_64-w64-mingw32/bin/libiconv-2.dll",
+    "x86_64-w64-mingw32/bin/libintl-8.dll",
+    "x86_64-w64-mingw32/bin/libwinpthread-1.dll",
+    "x86_64-w64-mingw32/bin/libzstd.dll",
+    "x86_64-w64-mingw32/bin/zlib1.dll",
+    "x86_64-w64-mingw32/lib/crt2.o",
+    "x86_64-w64-mingw32/lib/libadvapi32.a",
+    "x86_64-w64-mingw32/lib/libgdi32.a",
+    "x86_64-w64-mingw32/lib/libkernel32.a",
+    "x86_64-w64-mingw32/lib/libm.a", "x86_64-w64-mingw32/lib/libmingw32.a",
+    "x86_64-w64-mingw32/lib/libmingwex.a", "x86_64-w64-mingw32/lib/libmoldname.a",
+    "x86_64-w64-mingw32/lib/libmsvcrt.a", "x86_64-w64-mingw32/lib/libopengl32.a",
+    "x86_64-w64-mingw32/lib/libpthread.a", "x86_64-w64-mingw32/lib/libshell32.a",
+    "x86_64-w64-mingw32/lib/libuser32.a", "x86_64-w64-mingw32/lib/libwinmm.a"
+  ]
+}

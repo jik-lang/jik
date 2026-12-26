@@ -1,0 +1,38 @@
+Windows x64 toolchain distributed with Jik
+
+Jik includes selected files from Brecht Sanders' WinLibs personal build.
+The third-party components retain their own licenses. See toolchain-sources.json
+for versions, upstream URLs, SHA-256 digests and the notice files for each
+component. The license texts and notices are under toolchain/LICENSES in the
+standalone ZIP. Per-file terms in the upstream sources also apply.
+
+GCC and GNU Binutils are distributed without warranty. See GCC/COPYING3
+and Binutils/COPYING3 for the GNU General Public License. GCC/COPYING.RUNTIME
+contains the GCC Runtime Library Exception for files that specify it.
+
+Obtaining the source
+
+Download jik-<tag>-toolchain-sources.zip from the same Jik release as
+jik-<tag>-windows-x64-toolchain.zip at https://github.com/jik-lang/jik/releases.
+Use the same version tag, including the leading v, for both downloads.
+The source ZIP contains the original source archives, WinLibs build recipes
+and tools, and Jik's packaging script and manifests. Verify the inner archives
+against the digests in jik/scripts/toolchain-sources.json in that ZIP.
+
+Build information
+
+The WinLibs build targets x86_64-w64-mingw32, UCRT, POSIX threads and SEH.
+The original WinLibs version_info.txt lists the full distribution, including
+programs omitted from Jik. Run toolchain/bin/gcc.exe -v for its configuration.
+
+Extract winlibs-recipes.zip and see README.md and recipes/gcc.winlib for
+the WinLibs build process, patches and packaging commands. The other recipes
+in recipes/ cover Binutils, MinGW-w64 and dependencies. The source set uses
+the public recipe snapshot from the WinLibs packaging date. WinLibs does
+not identify the exact recipe commit in the binary archive.
+
+To repeat Jik's file selection, extract the source ZIP on Windows and run
+python jik/scripts/toolchain.py stage --destination new-toolchain
+from its directory. The destination must not already exist.
+The script downloads the pinned WinLibs binary and source archives and checks
+their digests.

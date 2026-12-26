@@ -6,7 +6,10 @@ on:
       - "v*"
 
 permissions:
-  contents: write
+  contents: read
+
+env:
+  RELEASE_TAG: ${{ github.ref_name }}
 
 jobs:
   build-release-artifacts:
@@ -14,7 +17,6 @@ jobs:
     runs-on: ${{ matrix.os }}
     env:
       JIK_CC: clang
-      VERSION: ${{ github.ref_name }}
     strategy:
       fail-fast: false
       matrix:
@@ -33,17 +35,23 @@ jobs:
           "C:\Program Files\LLVM\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
           "C:\msys64\usr\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
 
+      - name: Set up Python for bundled toolchain
+        if: runner.os == 'Windows'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: Show tool versions
         shell: pwsh
         run: |
-          Write-Output "VERSION=$env:VERSION"
+          Write-Output "RELEASE_TAG=$env:RELEASE_TAG"
           Write-Output "JIK_CC=$env:JIK_CC"
           clang --version
           make --version
 
       - name: Bootstrap, test, and package stage 2
         shell: pwsh
-        run: make release-archive VERSION=$env:VERSION
+        run: make release-archive VERSION=$env:RELEASE_TAG BUNDLE_TOOLCHAIN=1
 
       - name: Validate compiler version
         shell: pwsh
@@ -53,7 +61,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) {
             throw "Could not read the release compiler version."
           }
-          $expected = 'jik version: ' + ($env:VERSION -replace '^v', '')
+          $expected = 'jik version: ' + ($env:RELEASE_TAG -replace '^v', '')
           if (($reported -join "`n") -cne $expected) {
             throw "Release compiler reported '$reported'; expected '$expected'."
           }
@@ -69,9 +77,6 @@ jobs:
   build-vscode-release-artifact:
     name: Build VS Code Extension Release Artifact
     runs-on: ubuntu-latest
-    env:
-      RELEASE_TAG: ${{ github.ref_name }}
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -115,6 +120,8 @@ jobs:
           if-no-files-found: error
 
   publish-release:
+    permissions:
+      contents: write
     name: Publish GitHub Release
     runs-on: ubuntu-latest
     needs:
@@ -136,3 +143,7 @@ jobs:
           name: ${{ github.ref_name }}
           files: release-artifacts/*
           generate_release_notes: true
+          body: |
+            The Windows standalone ZIP includes GCC and other third-party tools.
+            Download [toolchain sources and build recipes](https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/jik-${{ github.ref_name }}-toolchain-sources.zip) for this release.
+            The standalone ZIP includes the license notices under `toolchain/LICENSES/`.

@@ -10,6 +10,7 @@ ifeq ($(OS),Windows_NT)
     TEST_ENV = set "JIK_CC=$(CC)"&& set "JIK_TEST_COMPILER=.\$(1)$(EXE)"&&
     PLATFORM = windows
     ARCHIVE_EXT = zip
+    ZIP_RELEASE = powershell -NoProfile -Command "Compress-Archive -Path 'release\*' -DestinationPath 'artifacts\$(1)' -Force -ErrorAction Stop"
 else
     EXE =
     PLATFORM_CFLAGS = -D_POSIX_C_SOURCE=200809L
@@ -20,7 +21,10 @@ else
 endif
 
 SEED_SOURCES := $(wildcard src/seed/*.c)
-ARCHIVE = jik-$(VERSION)-$(PLATFORM)-x64.$(ARCHIVE_EXT)
+ARCHIVE_BASE = jik-$(VERSION)-$(PLATFORM)-x64
+ARCHIVE = $(ARCHIVE_BASE).$(ARCHIVE_EXT)
+TOOLCHAIN_ARCHIVE = $(ARCHIVE_BASE)-toolchain.zip
+TOOLCHAIN_SOURCES = jik-$(VERSION)-toolchain-sources.zip
 CLEAN_COMPILERS = jik jik-seed jik-stage1 jik-stage2 jik-stage3
 CLEAN_EXECUTABLES = $(CLEAN_COMPILERS) $(addsuffix .exe,$(CLEAN_COMPILERS))
 
@@ -54,7 +58,7 @@ ifeq ($(OS),Windows_NT)
 	@if not exist release mkdir release
 	@copy /Y jik-stage2$(EXE) release\jik$(EXE) >nul
 	@copy /Y LICENSE release\ >nul
-	@for %%d in (jiklib support docs examples) do @if exist "release\%%d" rmdir /S /Q "release\%%d"
+	@for %%d in (jiklib support docs examples toolchain) do @if exist "release\%%d" rmdir /S /Q "release\%%d"
 	@xcopy /E /I /Y jiklib release\jiklib\ >nul
 	@xcopy /E /I /Y support release\support\ >nul
 	@xcopy /E /I /Y docs release\docs\ >nul
@@ -74,12 +78,22 @@ else
 release-archive: release
 ifeq ($(OS),Windows_NT)
 	@if not exist artifacts mkdir artifacts
-	@powershell -NoProfile -Command "Compress-Archive -Path 'release\*' -DestinationPath 'artifacts\$(ARCHIVE)' -Force"
+	@$(call ZIP_RELEASE,$(ARCHIVE))
+	@echo Created artifacts/$(ARCHIVE)
+# Extend the same staged release only after the slim ZIP is complete.
+ifeq ($(BUNDLE_TOOLCHAIN),1)
+	python scripts\toolchain.py stage --destination "release\toolchain" --sources-archive "artifacts\$(TOOLCHAIN_SOURCES)"
+# Tests also invoke GCC directly from a temporary executable outside release/.
+	set "PATH=%SystemRoot%\System32;%SystemRoot%"&& set "JIK_CC=%CD%\release\toolchain\bin\gcc.exe"&& set "JIK_TEST_COMPILER=.\release\jik.exe"&& ".\release\jik.exe" run test/jik/tests.jik
+	@$(call ZIP_RELEASE,$(TOOLCHAIN_ARCHIVE))
+	python scripts\toolchain.py verify-release --archive "artifacts\$(TOOLCHAIN_ARCHIVE)"
+	@echo Created artifacts/$(TOOLCHAIN_ARCHIVE)
+endif
 else
 	mkdir -p artifacts
 	tar -C release -czf "artifacts/$(ARCHIVE)" .
-endif
 	@echo Created artifacts/$(ARCHIVE)
+endif
 endif
 
 clean:
@@ -99,6 +113,9 @@ help:
 	@echo make test-bootstrap-full - Test the seed and three optimized stages
 	@echo make release - Verify all stages and stage release/jik$(EXE)
 	@echo make release-archive VERSION=... - Verify and create an archive in artifacts/
+ifeq ($(OS),Windows_NT)
+	@echo Add BUNDLE_TOOLCHAIN=1 to also create the Windows ZIP with GCC and a source ZIP.
+endif
 	@echo make clean - Remove generated build and release outputs
 	@echo Use CC=gcc or CC=clang to select the C compiler.
 	@echo See docs/development.md for build and release details.

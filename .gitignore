@@ -18,8 +18,10 @@ src/_old_src
 cookbooks/
 release/
 artifacts/
+.cache/
 bench/
 benchmarks/
 todo/
 site/
 /mkdocs.yml
+toolchain/

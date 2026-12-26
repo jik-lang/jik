@@ -42,7 +42,8 @@ So the three most common commands are:
 - `tran`: translate only
 
 Choose a C compiler with `--cc clang` or `--cc gcc`, or set `JIK_CC` to choose
-a default. If neither is set, Jik looks for `clang`, `gcc`, then `cc`.
+a default. If neither is set, Jik uses the bundled GCC on Windows when present.
+Otherwise it looks for `clang`, `gcc`, then `cc`.
 
 To get a list of commands and help for each one:
 

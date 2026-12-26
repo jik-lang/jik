@@ -243,9 +243,11 @@ Commands that compile generated C select the host C compiler in this order:
 
 1. The `--cc <compiler_name>` option.
 2. The `JIK_CC` environment variable.
-3. The first available compiler from `clang`, `gcc`, then `cc`.
+3. On Windows, `toolchain/bin/gcc.exe` relative to the directory containing `jik.exe`, if present.
+4. The first available compiler from `clang`, `gcc`, then `cc`.
 
-If no compiler is found, `jik run` and `jik build` fail before compilation.
+Run `jik env` to see the selected compiler in `cc`. If no compiler is found,
+`jik run`, `jik build` and `jik test` fail before compilation.
 
 ## Package Imports
 
