@@ -66,7 +66,7 @@ by default. To also build the standalone ZIP with GCC and its companion
 source ZIP, run the Windows release command with Python 3 installed.
 
 ```sh
-make release-archive VERSION=v0.1.0-beta.2 BUNDLE_TOOLCHAIN=1
+make release-archive VERSION=v0.1.0-beta.3 BUNDLE_TOOLCHAIN=1
 ```
 
 The standard and standalone ZIPs contain the same stage-2 `jik.exe`.
@@ -84,7 +84,7 @@ python scripts/toolchain.py stage --destination toolchain
 To repeat the standalone check, use the ZIP for your release tag.
 
 ```powershell
-python scripts/toolchain.py verify-release --archive artifacts/jik-v0.1.0-beta.2-windows-x64-toolchain.zip
+python scripts/toolchain.py verify-release --archive artifacts/jik-v0.1.0-beta.3-windows-x64-toolchain.zip
 ```
 
 The standalone ZIP includes third-party notices in `toolchain/LICENSES/`.
