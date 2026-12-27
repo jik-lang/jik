@@ -881,6 +881,24 @@ throws func emit_propagation(body: BodyContext, mod: module::Module, call_id: in
     g.output.line("if (jik_error_failed(jik_err_arg)) goto jik_cleanup;")
 end
 
+// Emit the complete parenthesized condition for a C if or while statement.
+throws func emit_condition(body: BodyContext, mod: module::Module, id: int) -> void:
+    root := id
+    while mod.ast.nodes[root].kind is GROUP:
+        root = mod.ast.nodes[root].kind.GROUP
+    end
+    // Equality already includes the required parentheses. Clang warns on a second pair.
+    kind := mod.ast.nodes[root].kind
+    if kind is BINARY and kind.BINARY.op == ast::BinaryOp.EQ:
+        try emit_expression(body, mod, root)
+        return
+    end
+    g := body.translation
+    g.output.write("(")
+    try emit_expression(body, mod, root)
+    g.output.write(")")
+end
+
 throws func emit_statement(body: BodyContext, mod: module::Module, id: int) -> void:
     g := body.translation
     node := mod.ast.nodes[id]
@@ -964,9 +982,9 @@ throws func emit_statement(body: BodyContext, mod: module::Module, id: int) -> v
             if index > 0:
                 g.output.write("else ")
             end
-            g.output.write("if (")
-            try emit_expression(body, mod, branch.condition)
-            g.output.write(") {")
+            g.output.write("if ")
+            try emit_condition(body, mod, branch.condition)
+            g.output.write(" {")
             g.output.end_line()
             g.output.indent()
             for statement in branch.body.statements:
@@ -986,9 +1004,9 @@ throws func emit_statement(body: BodyContext, mod: module::Module, id: int) -> v
         end
     case WHILE{loop}:
         g.output.start_line()
-        g.output.write("while (")
-        try emit_expression(body, mod, loop.condition)
-        g.output.write(") {")
+        g.output.write("while ")
+        try emit_condition(body, mod, loop.condition)
+        g.output.write(" {")
         g.output.end_line()
         g.output.indent()
         for statement in loop.body.statements:
