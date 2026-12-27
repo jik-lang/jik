@@ -503,6 +503,28 @@ throws func emit_must(body: BodyContext, mod: module::Module, required: ast::Mus
     g.output.write(")")
 end
 
+func ungroup(mod: module::Module, id: int) -> int:
+    root := id
+    while mod.ast.nodes[root].kind is GROUP:
+        root = mod.ast.nodes[root].kind.GROUP
+    end
+    return root
+end
+
+
+throws func emit_comparison_bytes(body: BodyContext, mod: module::Module, id: int) -> void:
+    g := body.translation
+    node := mod.ast.nodes[id]
+    if node.kind is STRING_LITERAL:
+        backend::write_string_bytes(g, node.kind.STRING_LITERAL.value)
+    else:
+        g.output.write("(")
+        try emit_expression(body, mod, id)
+        g.output.write(")->data")
+    end
+end
+
+
 /// Emit checked syntax directly as a C expression. A propagated call refers
 /// to the temporary already declared by statement emission; it is not emitted twice.
 throws func emit_expression(body: BodyContext, mod: module::Module, id: int) -> void:
@@ -691,10 +713,19 @@ throws func emit_expression(body: BodyContext, mod: module::Module, id: int) -> 
             return
         end
         if mod.ast.nodes[binary.left].inferred_type? == types::atom(mod.type_store, types::Atom.STRING):
-            g.output.write("(jik_string_cmp(")
-            try emit_expression(body, mod, binary.left)
-            g.output.write(", ")
-            try emit_expression(body, mod, binary.right)
+            left := ungroup(mod, binary.left)
+            right := ungroup(mod, binary.right)
+            if mod.ast.nodes[left].kind is STRING_LITERAL or mod.ast.nodes[right].kind is STRING_LITERAL:
+                g.output.write("(strcmp(")
+                try emit_comparison_bytes(body, mod, left)
+                g.output.write(", ")
+                try emit_comparison_bytes(body, mod, right)
+            else:
+                g.output.write("(jik_string_cmp(")
+                try emit_expression(body, mod, binary.left)
+                g.output.write(", ")
+                try emit_expression(body, mod, binary.right)
+            end
             if binary.op == ast::BinaryOp.EQ:
                 g.output.write(") == 0)")
             else:
@@ -894,10 +925,7 @@ end
 
 // Emit the complete parenthesized condition for a C if or while statement.
 throws func emit_condition(body: BodyContext, mod: module::Module, id: int) -> void:
-    root := id
-    while mod.ast.nodes[root].kind is GROUP:
-        root = mod.ast.nodes[root].kind.GROUP
-    end
+    root := ungroup(mod, id)
     // Equality already includes the required parentheses. Clang warns on a second pair.
     kind := mod.ast.nodes[root].kind
     if kind is BINARY and kind.BINARY.op == ast::BinaryOp.EQ:

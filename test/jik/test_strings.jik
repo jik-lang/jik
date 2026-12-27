@@ -151,11 +151,36 @@ func test_emission_and_cleanup(ts) -> void:
     text := "func produce(r: Region) -> String:\n    scratch := \"scratch\"\n    result := \"Ž\"[r]\n    return result\nend\nfunc main():\n    value := produce()\n    if value != \"Ž\":\n        return 1\n    end\n    return 42\nend\n"
     translation := must support::translate(text, "")
     test::suite_assert(ts, string::find(translation, "jik_string_new(\"\\305\\275\", jik_v_r)") >= 0, site())
-    test::suite_assert(ts, string::find(translation, "jik_string_cmp(jik_v_value,") >= 0, site())
+    test::suite_assert(ts, string::find(translation, "strcmp((jik_v_value)->data, \"\\305\\275\") != 0") >= 0, site())
     result := string::find(translation, "jik_return_value = jik_v_result;")
     cleanup := string::find(translation, "jik_region_free(jik_local_region);")
     returned := string::find(translation, "return jik_return_value;")
     test::suite_assert(ts, result >= 0 and cleanup > result and returned > cleanup, site())
+end
+
+
+func test_literal_comparisons(ts) -> void:
+    text := """
+func compare(a: String, b: String, r: Region) -> bool:
+    if (("left")) == (a):
+        return "a\n" != ""
+    end
+    return a == b or b != "right"[r]
+end
+func compare_owner(value: String) -> bool:
+    return "owner"[.value] == value or value == "implicit"@
+end
+func main():
+    return 0
+end
+"""
+    code := must support::translate(text, "")
+    test::suite_assert(ts, string::find(code, "strcmp(\"left\", (jik_v_a)->data) == 0") >= 0, site())
+    test::suite_assert(ts, string::find(code, "strcmp(\"a\\012\", \"\") != 0") >= 0, site())
+    test::suite_assert(ts, string::find(code, "jik_string_cmp(jik_v_a, jik_v_b)") >= 0, site())
+    test::suite_assert(ts, string::find(code, "strcmp((jik_v_b)->data, \"right\") != 0") >= 0, site())
+    test::suite_assert(ts, string::find(code, "strcmp(\"owner\", (jik_v_value)->data) == 0") >= 0, site())
+    test::suite_assert(ts, string::find(code, "strcmp((jik_v_value)->data, \"implicit\") == 0") >= 0, site())
 end
 
 
@@ -172,6 +197,7 @@ end
 
 
 func test_invalid_regions(ts) -> void:
+    check_error(ts, "func bad(n: int) -> bool:\n    return \"x\"[.n] == \"x\"\nend\n", "invalid region target")
     check_error(ts, "func bad(r: Region) -> String:\n    value := \"local\"\n    return value\nend\n", "cannot return local allocation")
     check_error(ts, "func bad() -> String:\n    return \"local\"\nend\n", "cannot return local allocation")
     check_error(ts, "func bad(r: Region) -> String:\n    return (\"local\")\nend\n", "cannot return local allocation")
@@ -217,6 +243,7 @@ func run_tests(ts) -> void:
     test_caller_owned_construction(ts)
     test_call_contracts_and_safety(ts)
     test_emission_and_cleanup(ts)
+    test_literal_comparisons(ts)
     test_invalid_regions(ts)
     test_invalid_lexing_and_recovery(ts)
 end
