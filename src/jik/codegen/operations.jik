@@ -21,6 +21,7 @@ use "../lexer/string_literal"
 struct BodyContext:
     translation: backend::Translation    // Shared writer, program views, and translation settings.
     needs_local_region: bool    // Function-local setup/cleanup; false for startup.
+    needs_cleanup_label: bool    // Set when a jump targets the function's cleanup.
 end
 
 
@@ -248,8 +249,7 @@ throws func emit_vector(body: BodyContext, mod: module::Module, id: int) -> void
     node := mod.ast.nodes[id]
     literal := node.kind.VECTOR_LITERAL
     if literal.count is Some:
-        // The shared macro repeats its count operand in its loop condition.
-        // Capture it once, while leaving the initializer inside the loop.
+        // Evaluate the count before allocation and the initializer inside the loop.
         // Like JIK_MAKE_VEC itself, this uses a GNU statement expression.
         g.output.write("({ ")
         c_names::write_atom_type(g.output, types::Atom.INT)
@@ -783,6 +783,17 @@ throws func emit_compound_assignment(body: BodyContext, mod: module::Module, sta
     g.output.line("}")
 end
 
+func emit_cleanup_jump(body: BodyContext, on_error: bool) -> void:
+    body.needs_cleanup_label = true
+    g := body.translation
+    g.output.start_line()
+    if on_error:
+        g.output.write("if (jik_error_failed(jik_err_arg)) ")
+    end
+    g.output.write("goto jik_cleanup;")
+    g.output.end_line()
+end
+
 /// Copy the message into JikError while all argument regions remain alive.
 /// Temporaries evaluate each operand exactly once before the shared cleanup.
 throws func emit_fail(body: BodyContext, mod: module::Module, node: ast::Node) -> void:
@@ -814,7 +825,7 @@ throws func emit_fail(body: BodyContext, mod: module::Module, node: ast::Node) -
     g.output.end_line()
     message := "jik_fail_message->data" if has_message else "\"\""
     g.output.line(concat("jik_error_set(jik_err_arg, jik_fail_code, ", message, ");"))
-    g.output.line("goto jik_cleanup;")
+    emit_cleanup_jump(body, false)
     g.output.dedent()
     g.output.line("}")
 end
@@ -878,7 +889,7 @@ throws func emit_propagation(body: BodyContext, mod: module::Module, call_id: in
     try emit_call(body, mod, call, "jik_err_arg")
     g.output.write(";")
     g.output.end_line()
-    g.output.line("if (jik_error_failed(jik_err_arg)) goto jik_cleanup;")
+    emit_cleanup_jump(body, true)
 end
 
 // Emit the complete parenthesized condition for a C if or while statement.
@@ -1054,7 +1065,7 @@ throws func emit_statement(body: BodyContext, mod: module::Module, id: int) -> v
             g.output.write(";")
             g.output.end_line()
         end
-        g.output.line("goto jik_cleanup;")
+        emit_cleanup_jump(body, false)
     other:
         diag::error(g.diagnostics, "unsupported statement", "expected a declaration, if, or return", Some{node.span})
         fail("code generation failed")
@@ -1249,7 +1260,9 @@ throws func emit_function(g: backend::Translation, mod: module::Module, id: int)
     for statement in function.body.statements:
         try emit_statement(body, mod, statement)
     end
-    g.output.line("jik_cleanup:")
+    if body.needs_cleanup_label:
+        g.output.line("jik_cleanup:")
+    end
     if function.needs_local_region:
         backend::emit_region_free(g, "jik_local_region")
     end

@@ -81,6 +81,9 @@ func test_cleanup_and_unused_regions(ts) -> void:
     ordinary := must support::translate("func main():\n    return 42\nend\n", "")
     test::suite_assert(ts, string::find(ordinary, "jik_region_new") < 0, site())
     test::suite_assert(ts, string::find(ordinary, "jik_region_free") < 0, site())
+    fallthrough := must support::translate("func main():\n    n := 3\n    values := [n of 42]\n    println(values)\nend\n", "")
+    test::suite_assert(ts, not string::contains(fallthrough, "jik_cleanup:"), site())
+    test::suite_assert(ts, string::contains(fallthrough, "jik_region_free(jik_local_region);\n    return jik_return_value;"), site())
 end
 
 

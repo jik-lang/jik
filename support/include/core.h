@@ -1004,7 +1004,7 @@ jik_concat(JikString **strings, size_t n, JikRegion *a)
 #define JIK_MAKE_VEC(region, vec_name, init_size, initializer)                                 \
     ({                                                                                             \
         struct vec_name *jik_v = vec_name##_new((region), (init_size));                             \
-        for (size_t jik_i = 0; jik_i < (init_size); jik_i++) {                                     \
+        for (size_t jik_i = 0; jik_i < jik_v->size; jik_i++) {                                     \
             jik_v->data[jik_i] = initializer;                                                      \
         }                                                                                          \
         jik_v;                                                                                     \
