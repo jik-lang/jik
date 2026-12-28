@@ -15,8 +15,9 @@ _A readable, statically typed language that compiles to C and manages memory wit
   <img alt="Memory" src="https://img.shields.io/badge/memory-region--based-0f766e">
 </p>
 
-## [Try Jik in GitHub Codespaces](https://codespaces.new/jik-lang/try-jik?quickstart=1)
-_Open a ready-to-use Jik development environment._
+## [Try Jik in your browser](https://jik-lang.org/playground.html)
+
+Write and run Jik code in the Playground and see the C it generates.
 
 ---
 
@@ -112,7 +113,7 @@ end
 <a id="quick-start"></a>
 ## Quick start
 
-To start programming in Jik:
+To install Jik locally:
 
 - [download the latest release](../../releases/latest) for your platform
   - On Windows, choose `*-windows-x64-toolchain.zip` for built-in GCC or the smaller `*-windows-x64.zip` if you already have a compatible C compiler.
@@ -126,6 +127,8 @@ To start programming in Jik:
 Jik uses bundled GCC automatically when available. Otherwise, it looks for
 `clang`, `gcc`, then `cc` on `PATH`. Use `--cc` or `JIK_CC` to override this choice.
 Only `gcc` and `clang` host compilers were tested. MSVC was not tested.
+
+Prefer to skip the installation? [Open Jik in GitHub Codespaces](https://codespaces.new/jik-lang/try-jik?quickstart=1) for a workspace with a terminal, the Jik compiler, and example programs.
 
 ## Explore more
 
