@@ -526,7 +526,9 @@ jik_string_cmp(JikString *s1, JikString *s2)
 char
 jik_string_get(JikString *s, size_t idx, char *dbg_info)
 {
-    jik_die_if(idx >= s->size, "string index out of bounds\n  --> %s", dbg_info);
+    if (idx >= s->size) {
+        jik_die("string index out of bounds\n  --> %s", dbg_info);
+    }
     return s->data[idx];
 }
 
