@@ -121,6 +121,14 @@ func test_reserved_declarations(ts) -> void:
     test_strings::check_error(ts, "variant V:\n    JikValue: int\nend\n", "reserved identifier prefix")
     good := support::resolve_source("enum E:\n    NULL\n    jik_value\nend\nvariant V:\n    EOF\n    VALUE: int\nend\nfunc size_t() -> int:\n    _value := 1\n    return _value\nend\n")
     test::suite_assert(ts, good.diagnostics.error_count == 0, site())
+    reserved := ["auto", "volatile", "FILE", "uint32_t", "wchar_t"]
+    for name in reserved:
+        test::suite_assert(ts, identifier::c_reserved(name), site())
+    end
+    allowed := ["Auto", "volatile_value", "File", "uint32", "wchar_T", "_", "_0"]
+    for name in allowed:
+        test::suite_assert(ts, not identifier::c_reserved(name), site())
+    end
     test::suite_assert(ts, identifier::c_reserved("__value") and identifier::c_reserved("_Value"), site())
     test::suite_assert(ts, not identifier::c_reserved("_value") and not identifier::reserved_prefix("jik"), site())
 end

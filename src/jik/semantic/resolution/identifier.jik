@@ -8,6 +8,21 @@ use "../../diag"
 use "../../language/types"
 
 
+C_RESERVED_NAMES := [
+    "_Alignas", "_Alignof", "_Atomic", "_Bool", "_Complex", "_Generic",
+    "_Imaginary", "_Noreturn", "_Static_assert", "_Thread_local", "auto", "break",
+    "case", "char", "const", "continue", "default", "do", "double", "else", "enum",
+    "extern", "float", "for", "goto", "if", "inline", "int", "long", "register",
+    "restrict", "return", "short", "signed", "sizeof", "static", "struct", "switch",
+    "typedef", "union", "unsigned", "void", "volatile", "while",
+    "CLOCKS_PER_SEC", "EOF", "EXIT_FAILURE", "EXIT_SUCCESS", "FILE", "NULL", "RAND_MAX",
+    "alignof", "assert", "bool", "errno", "false", "int8_t", "int16_t", "int32_t",
+    "int64_t", "intptr_t", "max_align_t", "ptrdiff_t", "size_t", "stderr", "stdin",
+    "stdout", "true", "uint8_t", "uint16_t", "uint32_t", "uint64_t", "uintptr_t",
+    "va_list", "wchar_t"
+]
+
+
 func reserved_prefix(name: String) -> bool:
     return string::starts_with(name, "jik_") or string::starts_with(name, "Jik") or string::starts_with(name, "JIK")
 end
@@ -25,20 +40,7 @@ func c_reserved(name: String) -> bool:
             end
         end
     end
-    reserved := [
-        "_Alignas", "_Alignof", "_Atomic", "_Bool", "_Complex", "_Generic",
-        "_Imaginary", "_Noreturn", "_Static_assert", "_Thread_local", "auto", "break",
-        "case", "char", "const", "continue", "default", "do", "double", "else", "enum",
-        "extern", "float", "for", "goto", "if", "inline", "int", "long", "register",
-        "restrict", "return", "short", "signed", "sizeof", "static", "struct", "switch",
-        "typedef", "union", "unsigned", "void", "volatile", "while",
-        "CLOCKS_PER_SEC", "EOF", "EXIT_FAILURE", "EXIT_SUCCESS", "FILE", "NULL", "RAND_MAX",
-        "alignof", "assert", "bool", "errno", "false", "int8_t", "int16_t", "int32_t",
-        "int64_t", "intptr_t", "max_align_t", "ptrdiff_t", "size_t", "stderr", "stdin",
-        "stdout", "true", "uint8_t", "uint16_t", "uint32_t", "uint64_t", "uintptr_t",
-        "va_list", "wchar_t"
-    ]
-    for existing in reserved:
+    for existing in C_RESERVED_NAMES:
         if name == existing:
             return true
         end
