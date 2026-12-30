@@ -523,13 +523,13 @@ jik_string_cmp(JikString *s1, JikString *s2)
     return strcmp(s1->data, s2->data);
 }
 
-char
+uint8_t
 jik_string_get(JikString *s, size_t idx, char *dbg_info)
 {
     if (idx >= s->size) {
         jik_die("string index out of bounds\n  --> %s", dbg_info);
     }
-    return s->data[idx];
+    return (uint8_t)s->data[idx];
 }
 
 static inline void
@@ -767,9 +767,12 @@ jik_string_tostr(JikString *value, JikRegion *a)
 }
 
 JikString *
-jik_char_tostr(char value, JikRegion *a)
+jik_char_tostr(uint8_t value, JikRegion *a)
 {
-    char buf[2] = {value, '\0'};
+    if (value == '\0') {
+        jik_die("cannot convert NUL to String. Use bytes::ByteBuf for binary data");
+    }
+    char buf[2] = {(char)value, '\0'};
     return jik_string_new(buf, a);
 }
 

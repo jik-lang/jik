@@ -34,7 +34,9 @@ extern func jik_double_tostr as
 extern func jik_bool_tostr as
     from_bool(value: bool, region: Region) -> String
 
-/// Convert a character to a string.
+/// Convert a nonzero character to a string.
+/// Converting `'\0'` stops the program with a runtime error. Use
+/// `bytes::ByteBuf` for data that can contain zero bytes.
 ///
 /// @param value Character value.
 /// @param region Allocation region for the result.

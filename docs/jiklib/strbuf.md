@@ -31,7 +31,9 @@ Append a string to the end of the buffer.
 
 ### `append_char(buf: StrBuf, ch: char) -> void`
 
-Append a single byte to the end of the buffer.
+Append a single nonzero byte to the end of the buffer.
+Appending `'\0'` stops the program with a runtime error. Use
+`bytes::ByteBuf` for data that can contain zero bytes.
 
 **Parameters**
 1. `buf: StrBuf` - Buffer.

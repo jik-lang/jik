@@ -52,7 +52,9 @@ Convert a boolean to a string.
 
 ### `from_char(value: char, region: Region) -> String`
 
-Convert a character to a string.
+Convert a nonzero character to a string.
+Converting `'\0'` stops the program with a runtime error. Use
+`bytes::ByteBuf` for data that can contain zero bytes.
 
 **Parameters**
 1. `value: char` - Character value.

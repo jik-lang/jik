@@ -1,6 +1,7 @@
 use "jik/region"
 use "jik/std"
 use "jik/strbuf"
+use "jik/string"
 use "jik/sys"
 use "jik/io"
 use "jik/testing" as test
@@ -46,6 +47,16 @@ func main(args):
             assert(region::used_bytes(_) == before)
             print(error_code(), ":", error_msg())
         end
+    elif args[1] == "nul-char":
+        print(string::from_char('\0'))
+    elif args[1] == "nul-vector":
+        print(['A', '\0', 'B'])
+    elif args[1] == "nul-buffer":
+        assert(len(args) == 4)
+        buf := strbuf::new(args[2])
+        strbuf::append_char(buf, '\0')
+        strbuf::append(buf, args[3])
+        print(strbuf::to_string(buf))
     elif args[1] == "panic":
         std::panic("expected library panic")
     elif args[1] == "exit":

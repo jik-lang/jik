@@ -1,6 +1,6 @@
 //! Growable string buffer.
 //!
-//! `StrBuf` stores a NUL-terminated byte buffer in an region. Growth allocates a
+//! `StrBuf` stores a NUL-terminated byte buffer in a region. Growth allocates a
 //! new buffer in the same region and copies existing content.
 //!
 //! Notes:
@@ -39,7 +39,9 @@ extern func jik_strbuf_new as
 extern func jik_strbuf_append as
     append(buf: StrBuf, foreign text: String) -> void
 
-/// Append a single byte to the end of the buffer.
+/// Append a single nonzero byte to the end of the buffer.
+/// Appending `'\0'` stops the program with a runtime error. Use
+/// `bytes::ByteBuf` for data that can contain zero bytes.
 ///
 /// @param buf Buffer.
 /// @param ch Byte to append.
@@ -148,8 +150,11 @@ jik_strbuf_append(jik_StrBuf *sb, JikString *s)
 }
 
 void
-jik_strbuf_append_char(jik_StrBuf *sb, char ch)
+jik_strbuf_append_char(jik_StrBuf *sb, uint8_t ch)
 {
+    if (ch == '\0') {
+        jik_die("strbuf::append_char: cannot append NUL. Use bytes::ByteBuf for binary data");
+    }
     size_t req = jik_size_add(sb->size, 2);
     if (req > jik_size_add(sb->capacity, 1)) {
         size_t new_cap = sb->capacity ? sb->capacity : 16;
@@ -164,17 +169,17 @@ jik_strbuf_append_char(jik_StrBuf *sb, char ch)
         sb->capacity = new_cap;
     }
 
-    sb->data[sb->size++] = ch;
+    sb->data[sb->size++] = (char)ch;
     sb->data[sb->size]   = '\0';
 }
 
-char
+uint8_t
 jik_strbuf_pop(jik_StrBuf *sb)
 {
     if (sb->size == 0) {
         return '\0';
     }
-    char ch = sb->data[sb->size - 1];
+    uint8_t ch = (uint8_t)sb->data[sb->size - 1];
     sb->size--;
     sb->data[sb->size] = '\0';
     return ch;

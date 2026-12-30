@@ -19,14 +19,21 @@ name = "Bob"        // assigns a new string
 Strings are immutable. You can assign another string to a variable, but you cannot change
 individual bytes in a string.
 
-Ordinary string literals support `\n`, `\t`, `\r`, `\xNN`, `\\`, `\'` and `\"`. Jik strings
-are NUL-terminated, so ordinary literals cannot contain `\0`. Use triple quotes for multiline text.
+Ordinary string literals support `\n`, `\t`, `\r`, `\xNN`, `\\`, `\'` and `\"`.
+Use triple quotes for multiline text.
 
 ```jik
 lines := "first\nsecond"
 multiline := """first
 second"""
 ```
+
+A `String` cannot contain a zero byte (NUL). The compiler rejects `\0` and
+`\x00` in ordinary string literals. The character `'\0'` is valid, but
+converting it with `string::from_char`, printing it (even inside a collection),
+or appending it with `strbuf::append_char` stops the program with a runtime
+error. Use [`bytes::ByteBuf`](../jiklib/bytes.md) to build data that may
+contain zero bytes.
 
 ### 12.2 Basic string operations
 

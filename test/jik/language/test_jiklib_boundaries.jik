@@ -56,6 +56,35 @@ func check_input_cases(ts, foreign program: String, foreign path: String):
 end
 
 
+func check_nul_failure(ts, foreign program: String, args: Vec[String], foreign expected: String):
+    result := must process::capture(program, args)
+    test::suite_assert(ts, result.code != 0 and bytes::len(result.out) == 0, site())
+    message := must bytes::to_string_ascii(result.err)
+    test::suite_assert(ts, string::contains(message, expected) and string::contains(message, "bytes::ByteBuf"), site())
+end
+
+
+func check_string_cases(ts, foreign program: String):
+    check_nul_failure(ts, program, ["nul-char"], "cannot convert NUL to String")
+    check_nul_failure(ts, program, ["nul-vector"], "cannot convert NUL to String")
+    check_nul_failure(ts, program, ["nul-buffer", "", "B"], "strbuf::append_char: cannot append NUL")
+    check_nul_failure(ts, program, ["nul-buffer", "A", "B"], "strbuf::append_char: cannot append NUL")
+    check_nul_failure(ts, program, ["nul-buffer", "A", ""], "strbuf::append_char: cannot append NUL")
+
+    buf := strbuf::new_empty()
+    test::suite_assert(ts, strbuf::to_string(buf) == "", site())
+    // Compare directly so assignment to a char cannot hide sign extension.
+    text := "\x7f\x80\xff"
+    for i, ch in text:
+        test::suite_assert(ts, text[i] == ch, site())
+        strbuf::append_char(buf, ch)
+        test::suite_assert(ts, strbuf::to_string(buf) == string::from_char(ch), site())
+        test::suite_assert(ts, strbuf::pop(buf) == ch, site())
+    end
+    test::suite_assert(ts, strbuf::pop(buf) == '\0', site())
+end
+
+
 func run_tests(ts):
     println("[test] language/test_jiklib_boundaries")
     tool := utils::compiler_command(_)
@@ -69,6 +98,7 @@ func run_tests(ts):
     if built.code == 0:
         input := path::join([workspace, "input.txt"])
         check_input_cases(ts, program, input)
+        check_string_cases(ts, program)
         regions := must process::capture(program, ["regions"])
         test::suite_assert(ts, regions.code == 0 and bytes::len(regions.err) == 0, site())
         output := must bytes::to_string_ascii(regions.out)

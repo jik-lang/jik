@@ -248,10 +248,12 @@ end
 func test_to_string_ascii_errors(ts):
     nul_buf := bytes::buf_new(_)
     bytes::buf_push(nul_buf, 'A')
-    must bytes::buf_push_int(nul_buf, 0)
+    bytes::buf_push(nul_buf, '\0')
     bytes::buf_push(nul_buf, 'B')
+    data := bytes::to_bytes(nul_buf, _)
+    test::suite_assert(ts, bytes::to_hex(data) == "410042", site())
 
-    try s := bytes::to_string_ascii(bytes::to_bytes(nul_buf, _), _):
+    try s := bytes::to_string_ascii(data, _):
         test::suite_assert(ts, false, site())
     except:
         test::suite_assert(ts, error_msg(_) == "bytes::to_string_ascii: non-ASCII or NUL byte", site())
