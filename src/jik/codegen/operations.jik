@@ -496,10 +496,8 @@ throws func emit_must(body: BodyContext, mod: module::Module, required: ast::Mus
     if len(call.arguments) > 0:
         g.output.write(", ")
     end
-    file := g.sources.sources[required.operator_span.source_id]
-    line := source::line_index(file, required.operator_span.start)
-    column := required.operator_span.start - source::line_start(file, line) + 1
-    backend::write_string_bytes(g, concat("must failed\n  --> ", file.path, ":", string::from_int(line + 1), ":", string::from_int(column)))
+    location := backend::format_location(g, required.operator_span)
+    backend::write_string_bytes(g, concat("must failed\n  --> ", location))
     g.output.write(")")
 end
 

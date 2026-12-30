@@ -55,18 +55,22 @@ func emit_region_free(g: Translation, foreign variable: String):
     g.output.line(concat("jik_region_free(", variable, ");"))
 end
 
+func format_location(foreign g: Translation, foreign span: source::Span, r: Region) -> String:
+    file := g.sources.sources[span.source_id]
+    line := source::line_index(file, span.start)
+    column := span.start - source::line_start(file, line) + 1
+    return concat(file.path, ":", string::from_int(line + 1), ":", string::from_int(column), r)
+end
+
 func emit_source_location(g: Translation, node: ast::Node) -> void:
     if not g.emit_source_loc:
         return
     end
-    file := g.sources.sources[node.span.source_id]
-    line := source::line_index(file, node.span.start)
-    column := node.span.start - source::line_start(file, line) + 1
     // Keep filenames on one comment line, including escaped Windows paths.
-    escaped := string::replace(file.path, "\\", "\\\\")
+    escaped := string::replace(format_location(g, node.span), "\\", "\\\\")
     escaped = string::replace(escaped, "\n", "\\n")
     escaped = string::replace(escaped, "\r", "\\r")
-    g.output.line(concat("// source: ", escaped, ":", string::from_int(line + 1), ":", string::from_int(column)))
+    g.output.line(concat("// source: ", escaped))
 end
 
 func write_copy_name(g: Translation, id: int) -> void:
@@ -253,8 +257,7 @@ func write_string_bytes(g: Translation, foreign value: String) -> void:
 end
 
 func write_debug_location(g: Translation, node: ast::Node) -> void:
-    file := g.sources.sources[node.span.source_id]
-    write_string_bytes(g, concat(file.path, " at byte ", string::from_int(node.span.start)))
+    write_string_bytes(g, format_location(g, node.span))
 end
 
 func write_data_name(g: Translation, store: types::Store, id: int) -> void:

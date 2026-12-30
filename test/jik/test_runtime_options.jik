@@ -107,8 +107,16 @@ func test_vector_checks(ts: test::TestSuite, foreign workspace: String):
         diagnostic := text(failed.err)
         test::suite_assert(ts, failed.code != 0 and bytes::len(failed.out) == 0, site())
         test::suite_assert(ts, string::starts_with(diagnostic, "Jik runtime error: vector index out of bounds\n  --> "), site())
-        test::suite_assert(ts, string::contains(diagnostic, "vector_checks.jik"), site())
+        test::suite_assert(ts, string::contains(diagnostic, "vector_checks.jik:"), site())
+        if mode == 1:
+            test::suite_assert(ts, string::ends_with(diagnostic, "vector_checks.jik:51:16\n"), site())
+        end
     end
+    invalid := must process::capture(executable, ["bad"])
+    test::suite_assert(ts, invalid.code != 0 and bytes::len(invalid.out) == 0, site())
+    diagnostic := text(invalid.err)
+    test::suite_assert(ts, string::starts_with(diagnostic, "Jik runtime error: must failed\n  --> "), site())
+    test::suite_assert(ts, string::contains(diagnostic, "vector_checks.jik:40:13\nstring::to_int:"), site())
     for mode = 7, 9:
         failed := must process::capture(executable, [string::from_int(mode)])
         test::suite_assert(ts, failed.code != 0 and bytes::len(failed.out) == 0, site())
