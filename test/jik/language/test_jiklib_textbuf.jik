@@ -1,0 +1,143 @@
+use "jik/bytes"
+use "jik/testing" as test
+use "jik/textbuf"
+use "jik/utf8"
+
+
+func test_build(ts):
+    buf := textbuf::new()
+    test::suite_assert(ts, textbuf::len(buf) == 0 and textbuf::size(buf) == 0, site())
+    test::suite_assert(ts, textbuf::to_text(buf).equals(utf8::Text{}), site())
+    must textbuf::append_string(buf, "")
+    must textbuf::append(buf, utf8::Text{})
+    must textbuf::append_string(buf, "AČ")
+    must textbuf::push(buf, 8364)
+    must textbuf::append(buf, must utf8::from_string("😀"))
+    test::suite_assert(ts, buf.len() == 4 and buf.size() == 10, site())
+    saved := buf.to_text()
+    textbuf::clear(buf)
+    test::suite_assert(ts, buf.len() == 0 and buf.size() == 0, site())
+    must buf.push(65)
+    must buf.push(0)
+    must buf.push(66)
+    test::suite_assert(ts, buf.len() == 3 and buf.size() == 3, site())
+    test::suite_assert(ts, saved.len() == 4 and must saved.to_string() == "AČ€😀", site())
+    with_nul := buf.to_text()
+    test::suite_assert(ts, bytes::to_hex(with_nul.to_bytes()) == "410042", site())
+    try with_nul.to_string():
+        test::suite_assert(ts, false, site())
+    except:
+        test::suite_assert(ts, error_msg() == "utf8::to_string: NUL at byte offset 1", site())
+    end
+end
+
+
+func test_encoding(ts):
+    buf := textbuf::TextBuf{}
+    points := [127, 128, 2047, 2048, 55295, 57344, 65535, 65536, 1114111]
+    for cp in points:
+        must buf.push(cp)
+    end
+    test::suite_assert(ts, buf.len() == 9 and buf.size() == 25, site())
+    text := buf.to_text()
+    expected := "7fc280dfbfe0a080ed9fbfee8080efbfbff0908080f48fbfbf"
+    test::suite_assert(ts, bytes::to_hex(text.to_bytes()) == expected, site())
+    test::suite_assert(ts, text.len() == 9 and text.size() == 25, site())
+end
+
+
+func test_invalid(ts):
+    original := must utf8::from_string("😀")
+    buf := textbuf::from_text(original)
+    invalid := [-1, 55296, 57343, 1114112]
+    for value in invalid:
+        try buf.push(value):
+            test::suite_assert(ts, false, site())
+        except:
+            test::suite_assert(ts, error_code() == 1, site())
+        end
+        test::suite_assert(ts, buf.len() == 1 and buf.to_text().equals(original), site())
+    end
+    // Report offsets in the new input and leave even its valid prefix unwritten.
+    malformed := ["Č\x80", "Č\xe2\x82", "Č\xc0\x80", "Č\xed\xa0\x80", "Č\xf4\x90\x80\x80"]
+    for s in malformed:
+        try buf.append_string(s):
+            test::suite_assert(ts, false, site())
+        except:
+            test::suite_assert(ts, error_msg() == "utf8: invalid UTF-8 at byte offset 2", site())
+        end
+        test::suite_assert(ts, buf.len() == 1 and buf.to_text().equals(original), site())
+    end
+    must buf.append_string("!")
+    test::suite_assert(ts, must buf.to_text().to_string() == "😀!", site())
+end
+
+
+func make_buffer(r: Region) -> textbuf::TextBuf:
+    nul := must utf8::from_codepoint(0)
+    buf := textbuf::from_text(nul, r)
+    must buf.append_string(concat("Č", "€"))
+    must buf.append(nul)
+    return buf
+end
+
+
+func finish_buffer(foreign text: utf8::Text, r: Region) -> utf8::Text:
+    buf: textbuf::TextBuf
+    must buf.append(text)
+    must buf.push(128512)
+    return buf.to_text(r)
+end
+
+
+func test_regions(ts):
+    buf := make_buffer(_)
+    test::suite_assert(ts, buf.len() == 4 and buf.size() == 7, site())
+    result := finish_buffer(buf.to_text(), _)
+    test::suite_assert(ts, result.len() == 5 and result.size() == 11, site())
+    test::suite_assert(ts, bytes::to_hex(result.to_bytes()) == "00c48ce282ac00f09f9880", site())
+end
+
+
+// Model a buffer with one byte left without allocating two gigabytes.
+extern func test_textbuf_nearly_full as nearly_full(r: Region) -> bytes::ByteBuf
+
+@embed{C}
+static struct jik_impl_bytes_ByteBuf *
+test_textbuf_nearly_full(JikRegion *r)
+{
+    struct jik_impl_bytes_ByteBuf *buf = jik_impl_bytes_buf_new(r);
+    buf->size = (size_t)INT32_MAX - 1;
+    return buf;
+}
+C
+
+func test_size_limit(ts):
+    buf := textbuf::TextBuf{_data = nearly_full(), _count = 2_147_483_646}
+    try buf.push(128):
+        test::suite_assert(ts, false, site())
+    except:
+        test::suite_assert(ts, error_msg() == "utf8: text is too large", site())
+    end
+    try buf.append(must utf8::from_string("Č")):
+        test::suite_assert(ts, false, site())
+    except:
+        test::suite_assert(ts, error_msg() == "utf8: text is too large", site())
+    end
+    try buf.append_string("ab"):
+        test::suite_assert(ts, false, site())
+    except:
+        test::suite_assert(ts, error_msg() == "utf8: text is too large", site())
+    end
+    test::suite_assert(ts, buf.size() == 2_147_483_646 and buf.len() == 2_147_483_646, site())
+end
+
+
+func run_tests(ts):
+    println("[test] language/test_jiklib_textbuf")
+    test_build(ts)
+    test_encoding(ts)
+    test_invalid(ts)
+    test_regions(ts)
+    test_size_limit(ts)
+end

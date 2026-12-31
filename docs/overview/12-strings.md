@@ -51,6 +51,9 @@ message := concat(s, ", world!")
 **UTF-8 limitation.** Save source files as UTF-8. Jik counts, indexes and iterates over
 bytes. For ASCII text, each byte is a complete character. If `s` starts with `ć`,
 `s[0]` gives only the first of its two bytes. That byte alone is invalid UTF-8.
+Use [`jik/utf8`](../jiklib/utf8.md) to validate a string, count Unicode code
+points, or slice text without splitting a code point. Use
+[`jik/textbuf`](../jiklib/textbuf.md) to build validated text one piece at a time.
 
 ### 12.3 Slicing strings
 

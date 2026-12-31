@@ -10,11 +10,16 @@ Notes:
 - `String` is text. Use `from_string` or `buf_append_string` to copy text bytes
   into binary storage.
 - Use `to_hex` for binary display.
-- Use `to_string_ascii` only when the bytes are known ASCII text.
+- Use `to_string` to copy nonzero bytes, or `to_string_ascii` to require ASCII.
+  Use [jik/utf8](utf8.md) to check that the bytes form valid UTF-8.
 - All allocations are performed in the provided `Region`.
 - `Bytes` and `ByteBuf` have default initializers. `bytes::Bytes{}`,
   `bytes::ByteBuf{}`, and typed declarations such as `b: bytes::Bytes` create
   empty values in the local region.
+
+Read-only inputs marked `foreign` can come from any region. Appending data
+copies it into the destination buffer. Conversions allocate independent
+results in the requested region.
 
 ## Types
 
@@ -28,13 +33,13 @@ Immutable byte sequence allocated in a `Region`.
 
 ## Functions
 
-### `buf_append(buf: ByteBuf, bytes: Bytes) -> void`
+### `buf_append(buf: ByteBuf, foreign bytes: Bytes) -> void`
 
 Append all bytes from an immutable byte sequence.
 
 **Parameters**
 1. `buf: ByteBuf` - Byte buffer.
-2. `bytes: Bytes` - Bytes to append.
+2. `foreign bytes: Bytes` - Bytes to append.
 
 ---
 
@@ -91,7 +96,7 @@ Get the length of a byte buffer.
 1. `buf: ByteBuf` - Byte buffer.
 
 **Returns**
-- Number of bytes currently stored.
+- Number of bytes currently stored, capped at 2,147,483,647.
 
 ---
 
@@ -131,13 +136,13 @@ Append one integer value after validating it is a byte.
 
 ---
 
-### `equals(left: Bytes, right: Bytes) -> bool`
+### `equals(foreign left: Bytes, foreign right: Bytes) -> bool`
 
 Return whether two byte sequences have identical contents.
 
 **Parameters**
-1. `left: Bytes` - Left byte sequence.
-2. `right: Bytes` - Right byte sequence.
+1. `foreign left: Bytes` - Left byte sequence.
+2. `foreign right: Bytes` - Right byte sequence.
 
 **Returns**
 - `true` if lengths and contents are equal.
@@ -178,7 +183,14 @@ Get the length of a byte sequence.
 1. `bytes: Bytes` - Byte sequence.
 
 **Returns**
-- Number of bytes.
+- Number of bytes, capped at 2,147,483,647. Use `len_fits_int` to check for larger inputs.
+
+---
+
+### `len_fits_int(bytes: Bytes) -> bool`
+
+Return whether the full byte count fits in a Jik `int`. Use this when
+you need to distinguish exactly 2,147,483,647 bytes from a larger input.
 
 ---
 
@@ -195,12 +207,12 @@ Create an empty byte sequence. This is also the default initializer used by
 
 ---
 
-### `slice(bytes: Bytes, start: int, stop: int, region: Region) -> Bytes`
+### `slice(foreign bytes: Bytes, start: int, stop: int, region: Region) -> Bytes`
 
 Copy a byte range.
 
 **Parameters**
-1. `bytes: Bytes` - Byte sequence.
+1. `foreign bytes: Bytes` - Source byte sequence, which may belong to another region.
 2. `start: int` - Start byte index, inclusive.
 3. `stop: int` - Stop byte index, exclusive.
 4. `region: Region` - Allocation region.
@@ -210,12 +222,12 @@ Copy a byte range.
 
 ---
 
-### `to_bytes(buf: ByteBuf, region: Region) -> Bytes`
+### `to_bytes(foreign buf: ByteBuf, region: Region) -> Bytes`
 
 Copy a byte buffer into an immutable byte sequence.
 
 **Parameters**
-1. `buf: ByteBuf` - Byte buffer.
+1. `foreign buf: ByteBuf` - Byte buffer.
 2. `region: Region` - Allocation region.
 
 **Returns**
@@ -223,12 +235,12 @@ Copy a byte buffer into an immutable byte sequence.
 
 ---
 
-### `to_hex(bytes: Bytes, region: Region) -> String`
+### `to_hex(foreign bytes: Bytes, region: Region) -> String`
 
 Convert bytes to lowercase hexadecimal text.
 
 **Parameters**
-1. `bytes: Bytes` - Byte sequence.
+1. `foreign bytes: Bytes` - Byte sequence.
 2. `region: Region` - Allocation region.
 
 **Returns**
@@ -236,12 +248,21 @@ Convert bytes to lowercase hexadecimal text.
 
 ---
 
-### `throws to_string_ascii(bytes: Bytes, region: Region) -> String`
+### `throws to_string(foreign bytes: Bytes, region: Region) -> String`
+
+Copy the exact bytes into a string without checking their encoding.
+This preserves non-ASCII bytes, including incomplete UTF-8 sequences.
+The operation fails at the first zero byte because Jik strings cannot
+contain one. The error reports its byte offset.
+
+---
+
+### `throws to_string_ascii(foreign bytes: Bytes, region: Region) -> String`
 
 Convert known ASCII text bytes to a `String`.
 
 **Parameters**
-1. `bytes: Bytes` - Byte sequence.
+1. `foreign bytes: Bytes` - Byte sequence.
 2. `region: Region` - Allocation region.
 
 **Returns**

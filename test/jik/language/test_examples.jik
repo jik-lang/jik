@@ -2,8 +2,19 @@ use "jik/bytes" as bytes
 use "jik/process"
 use "jik/string"
 use "jik/testing" as test
+use "jik/utf8"
 
 use "utils"
+
+
+// Keep the original diagnostic visible even if a tool writes binary data.
+func _diagnostic(foreign data: bytes::Bytes, r: Region) -> String:
+    try message := bytes::to_string(data, r):
+        return message
+    except:
+        return bytes::to_hex(data, r)
+    end
+end
 
 
 func _check_example(ts, foreign path: String):
@@ -11,10 +22,10 @@ func _check_example(ts, foreign path: String):
     if res.code != 0:
         println("example check failed: ", path)
         if bytes::len(res.out) > 0:
-            println(must bytes::to_string_ascii(res.out, _))
+            println(_diagnostic(res.out))
         end
         if bytes::len(res.err) > 0:
-            println(must bytes::to_string_ascii(res.err, _))
+            println(_diagnostic(res.err))
         end
     end
     test::suite_assert(ts, res.code == 0, site())
@@ -50,6 +61,8 @@ func test_examples_check(ts):
         "examples/tables.jik",
         "examples/testing_demo.jik",
         "examples/text_processing.jik",
+        "examples/textbuf.jik",
+        "examples/utf8.jik",
         "examples/values.jik",
         "examples/variants.jik",
         "examples/vectors.jik",
@@ -66,10 +79,13 @@ func _run_example(ts, foreign path: String, expected: Vec[String]):
     res := must process::capture(utils::compiler_command(_), ["run", path], _)
     if res.code != 0:
         println("example run failed: ", path)
-        println(must bytes::to_string_ascii(res.err))
+        println(_diagnostic(res.err))
+        test::suite_assert(ts, false, site())
+        return
     end
     test::suite_assert(ts, res.code == 0, site())
-    output := must bytes::to_string_ascii(res.out)
+    text := must utf8::from_bytes(res.out)
+    output := must text.to_string()
     for line in expected:
         present := string::find(output, line) >= 0
         if not present:
@@ -81,9 +97,22 @@ end
 
 func run_tests(ts):
     println("[test] language/test_examples")
+    test::suite_assert(ts, _diagnostic(bytes::from_string("error 🌴")) == "error 🌴", site())
+    buf := bytes::buf_from_string("A")
+    bytes::buf_push(buf, '\0')
+    test::suite_assert(ts, _diagnostic(bytes::to_bytes(buf)) == "4100", site())
     test_examples_check(ts)
     _run_example(ts, "examples/options.jik", ["25 found at index 1", "99 was not found"])
     _run_example(ts, "examples/vectors.jik", ["passing count: 3"])
+    _run_example(ts, "examples/textbuf.jik", ["7 code points in 10 bytes", "Off to the beach 🌴"])
+    _run_example(ts, "examples/utf8.jik", [
+        "3 code points in 6 bytes",
+        "middle = 😀",
+        "A😀!",
+        "byte 0 = 65 (width 1)",
+        "byte 1 = 128512 (width 4)",
+        "byte 5 = 66 (width 1)"
+    ])
     _run_example(ts, "examples/dictionaries.jik", ["notebooks available: 6", "total items: 21"])
     _run_example(ts, "examples/error_handling.jik", [
         "accepted count: 42",

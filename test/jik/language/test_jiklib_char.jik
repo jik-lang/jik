@@ -3,8 +3,34 @@ use "jik/testing" as test
 use "jik/char"
 
 
+func check_invalid_byte(ts, value: int):
+    try char::from_int(value):
+        test::suite_assert(ts, false, site())
+    except:
+        test::suite_assert(ts, error_msg() == "char::from_int: byte out of range", site())
+    end
+end
+
+
+func test_conversions(ts):
+    test::suite_assert(ts, char::to_int('\0') == 0, site())
+    test::suite_assert(ts, char::to_int('A') == 65, site())
+    test::suite_assert(ts, char::to_int('\xff') == 255, site())
+    value := 0
+    while value < 256:
+        ch := must char::from_int(value)
+        test::suite_assert(ts, char::to_int(ch) == value, site())
+        value += 1
+    end
+    check_invalid_byte(ts, -1)
+    check_invalid_byte(ts, 256)
+end
+
+
 func run_tests(ts):
     println("[test] language/test_jiklib_char")
+    test_conversions(ts)
+
     // isdigit
     test::suite_assert(ts, char::isdigit('0'), site())
     test::suite_assert(ts, char::isdigit('9'), site())

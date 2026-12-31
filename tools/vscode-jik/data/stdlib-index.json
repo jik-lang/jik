@@ -112,7 +112,14 @@
         "name": "len",
         "kind": "function",
         "signature": "len(bytes: Bytes) -> int",
-        "doc": "Get the length of a byte sequence.",
+        "doc": "Get the length of a byte sequence, capped at 2,147,483,647.",
+        "throws": false
+      },
+      {
+        "name": "len_fits_int",
+        "kind": "function",
+        "signature": "len_fits_int(bytes: Bytes) -> bool",
+        "doc": "Return whether the full byte count fits in a Jik int.",
         "throws": false
       },
       {
@@ -144,6 +151,13 @@
         "throws": false
       },
       {
+        "name": "to_string",
+        "kind": "function",
+        "signature": "to_string(bytes: Bytes, region: Region) -> String",
+        "doc": "Copy nonzero bytes into a String without checking their encoding.",
+        "throws": true
+      },
+      {
         "name": "to_string_ascii",
         "kind": "function",
         "signature": "to_string_ascii(bytes: Bytes, region: Region) -> String",
@@ -168,7 +182,7 @@
         "name": "buf_len",
         "kind": "function",
         "signature": "buf_len(buf: ByteBuf) -> int",
-        "doc": "Get the length of a byte buffer.",
+        "doc": "Get the length of a byte buffer, capped at 2,147,483,647.",
         "throws": false
       },
       {
@@ -224,8 +238,22 @@
   },
   "char": {
     "module": "char",
-    "doc": "Wrapper library for functions operating on single-byte character values.\n\nThese functions are byte-oriented wrappers around the host C library. They\nare not Unicode-aware character classification or case-mapping operations.",
+    "doc": "Conversions and character operations on single-byte values.\n\nClassification and case mapping use the host C library.",
     "symbols": [
+      {
+        "name": "to_int",
+        "kind": "function",
+        "signature": "to_int(ch: char) -> int",
+        "doc": "Return the unsigned byte value (0 through 255).",
+        "throws": false
+      },
+      {
+        "name": "from_int",
+        "kind": "function",
+        "signature": "from_int(value: int) -> char",
+        "doc": "Convert an integer to a byte. Fail for values outside 0 through 255.",
+        "throws": true
+      },
       {
         "name": "isdigit",
         "kind": "function",
@@ -831,7 +859,7 @@
   },
   "strbuf": {
     "module": "strbuf",
-    "doc": "Growable string buffer.\n\n`StrBuf` stores a NUL-terminated byte buffer in an region. Growth allocates a\nnew buffer in the same region and copies existing content.\n\nNotes:\n- This is a byte buffer; it does not enforce UTF-8 boundaries.\n- All allocations are performed in the provided `Region`.",
+    "doc": "Growable string buffer.\n\n`StrBuf` stores a NUL-terminated byte buffer in a region. Growth allocates a\nnew buffer in the same region and copies existing content.\n\nNotes:\n- This is a byte buffer; it does not enforce UTF-8 boundaries.\n- All allocations are performed in the provided `Region`.",
     "symbols": [
       {
         "name": "StrBuf",
@@ -864,7 +892,7 @@
         "name": "append_char",
         "kind": "function",
         "signature": "append_char(buf: StrBuf, ch: char) -> void",
-        "doc": "Append a single byte to the end of the buffer.",
+        "doc": "Append a single nonzero byte to the end of the buffer.\nAppending `'\\0'` stops the program with a runtime error. Use\n`bytes::ByteBuf` for data that can contain zero bytes.",
         "throws": false
       },
       {
@@ -933,7 +961,7 @@
         "name": "from_char",
         "kind": "function",
         "signature": "from_char(value: char, region: Region) -> String",
-        "doc": "Convert a character to a string.",
+        "doc": "Convert a nonzero character to a string.\nConverting `'\\0'` stops the program with a runtime error. Use\n`bytes::ByteBuf` for data that can contain zero bytes.",
         "throws": false
       },
       {
@@ -1124,6 +1152,81 @@
       }
     ]
   },
+  "textbuf": {
+    "module": "textbuf",
+    "doc": "Growable UTF-8 text, including U+0000.",
+    "symbols": [
+      {
+        "name": "TextBuf",
+        "kind": "struct",
+        "signature": "TextBuf",
+        "doc": "Mutable buffer of complete UTF-8 sequences. Treat both fields as internal."
+      },
+      {
+        "name": "new",
+        "kind": "function",
+        "signature": "new(r: Region) -> TextBuf",
+        "doc": "Create an empty buffer in the requested region.",
+        "throws": false
+      },
+      {
+        "name": "from_text",
+        "kind": "function",
+        "signature": "from_text(text: utf8::Text, r: Region) -> TextBuf",
+        "doc": "Start a buffer with a copy of validated text.",
+        "throws": false
+      },
+      {
+        "name": "push",
+        "kind": "function",
+        "signature": "push(buf: TextBuf, value: int)",
+        "doc": "Append one Unicode scalar, including U+0000.",
+        "throws": true
+      },
+      {
+        "name": "append",
+        "kind": "function",
+        "signature": "append(buf: TextBuf, text: utf8::Text)",
+        "doc": "Append validated text without scanning it again.",
+        "throws": true
+      },
+      {
+        "name": "append_string",
+        "kind": "function",
+        "signature": "append_string(buf: TextBuf, s: String)",
+        "doc": "Validate the entire string before modifying the buffer.",
+        "throws": true
+      },
+      {
+        "name": "len",
+        "kind": "function",
+        "signature": "len(buf: TextBuf) -> int",
+        "doc": "Return the number of code points.",
+        "throws": false
+      },
+      {
+        "name": "size",
+        "kind": "function",
+        "signature": "size(buf: TextBuf) -> int",
+        "doc": "Return the number of UTF-8 bytes.",
+        "throws": false
+      },
+      {
+        "name": "clear",
+        "kind": "function",
+        "signature": "clear(buf: TextBuf)",
+        "doc": "Empty the buffer while retaining its capacity for reuse.",
+        "throws": false
+      },
+      {
+        "name": "to_text",
+        "kind": "function",
+        "signature": "to_text(buf: TextBuf, r: Region) -> utf8::Text",
+        "doc": "Copy the contents to independent text without revalidating them.",
+        "throws": false
+      }
+    ]
+  },
   "time": {
     "module": "time",
     "doc": "Time utilities for elapsed-time measurement and basic log timestamps.",
@@ -1147,6 +1250,130 @@
         "kind": "function",
         "signature": "sleep(ms: int) -> void",
         "doc": "Sleep for approximately `ms` milliseconds.\n\nNon-positive durations return immediately.",
+        "throws": false
+      }
+    ]
+  },
+  "utf8": {
+    "module": "utf8",
+    "doc": "Validated UTF-8 text. Offsets and widths are measured in bytes.",
+    "symbols": [
+      {
+        "name": "Text",
+        "kind": "struct",
+        "signature": "Text",
+        "doc": "UTF-8 text, including U+0000. Treat both fields as internal."
+      },
+      {
+        "name": "from_string",
+        "kind": "function",
+        "signature": "from_string(s: String, r: Region) -> Text",
+        "doc": "Validate and copy a string. Errors identify the first malformed sequence.",
+        "throws": true
+      },
+      {
+        "name": "from_bytes",
+        "kind": "function",
+        "signature": "from_bytes(data: bytes::Bytes, r: Region) -> Text",
+        "doc": "Validate and copy bytes, preserving embedded zero bytes.",
+        "throws": true
+      },
+      {
+        "name": "len",
+        "kind": "function",
+        "signature": "len(text: Text) -> int",
+        "doc": "Return the number of Unicode code points.",
+        "throws": false
+      },
+      {
+        "name": "size",
+        "kind": "function",
+        "signature": "size(text: Text) -> int",
+        "doc": "Return the number of UTF-8 bytes.",
+        "throws": false
+      },
+      {
+        "name": "codepoint",
+        "kind": "function",
+        "signature": "codepoint(text: Text, offset: int) -> int",
+        "doc": "Return the Unicode scalar value starting at a zero-based byte offset.",
+        "throws": true
+      },
+      {
+        "name": "width",
+        "kind": "function",
+        "signature": "width(text: Text, offset: int) -> int",
+        "doc": "Return the encoded width in bytes at a zero-based byte offset.",
+        "throws": true
+      },
+      {
+        "name": "from_codepoint",
+        "kind": "function",
+        "signature": "from_codepoint(value: int, r: Region) -> Text",
+        "doc": "Encode one Unicode scalar value, including U+0000.",
+        "throws": true
+      },
+      {
+        "name": "to_string",
+        "kind": "function",
+        "signature": "to_string(text: Text, r: Region) -> String",
+        "doc": "Copy the text into a String, which cannot contain U+0000.",
+        "throws": true
+      },
+      {
+        "name": "encoded",
+        "kind": "function",
+        "signature": "encoded(text: Text) -> bytes::Bytes",
+        "doc": "Return the immutable UTF-8 bytes in the text's own region without copying.",
+        "throws": false
+      },
+      {
+        "name": "to_bytes",
+        "kind": "function",
+        "signature": "to_bytes(text: Text, r: Region) -> bytes::Bytes",
+        "doc": "Copy the encoded bytes, preserving U+0000.",
+        "throws": false
+      },
+      {
+        "name": "at",
+        "kind": "function",
+        "signature": "at(text: Text, index: int, r: Region) -> Text",
+        "doc": "Return one code point as Text, using a zero-based code point index.",
+        "throws": true
+      },
+      {
+        "name": "slice",
+        "kind": "function",
+        "signature": "slice(text: Text, start: int, stop: int, r: Region) -> Text",
+        "doc": "Copy code points from start (inclusive) to stop (exclusive).",
+        "throws": true
+      },
+      {
+        "name": "equals",
+        "kind": "function",
+        "signature": "equals(left: Text, right: Text) -> bool",
+        "doc": "Compare exact UTF-8 bytes without normalization.",
+        "throws": false
+      },
+      {
+        "name": "concat",
+        "kind": "function",
+        "signature": "concat(left: Text, right: Text, r: Region) -> Text",
+        "doc": "Join two validated texts without revalidating their bytes.",
+        "throws": true
+      },
+      {
+        "name": "codepoints",
+        "kind": "function",
+        "signature": "codepoints(text: Text, r: Region) -> Vec[int]",
+        "doc": "Collect Unicode scalar values in text order.",
+        "throws": false
+      },
+      {
+        "name": "chars",
+        "kind": "function",
+        "signature": "chars(text: Text, r: Region) -> Vec[Text]",
+        "doc": "Collect one Text per code point in a single pass.",
         "throws": false
       }
     ]

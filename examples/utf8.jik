@@ -1,0 +1,22 @@
+// Extract text by code point index, then walk it by byte offset.
+
+use "jik/utf8"
+
+
+func main():
+    text := must utf8::from_string("A😀B")
+    println(utf8::len(text), " code points in ", utf8::size(text), " bytes")
+    middle := must text.at(1)
+    println("middle = ", must middle.to_string())
+    prefix := must text.slice(0, 2)
+    greeting := must utf8::concat(prefix, must utf8::from_string("!"))
+    println(must greeting.to_string())
+
+    offset := 0
+    while offset < utf8::size(text):
+        point := must utf8::codepoint(text, offset)
+        width := must utf8::width(text, offset)
+        println("byte ", offset, " = ", point, " (width ", width, ")")
+        offset += width
+    end
+end

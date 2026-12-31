@@ -33,6 +33,8 @@ For detailed explanations, see the [language overview](../docs/overview.md).
 - [binary_data.jik](binary_data.jik) — binary-safe immutable bytes and a growable byte buffer.
 - [strbuf_demo.jik](strbuf_demo.jik) — efficient string construction from many small pieces.
 - [text_processing.jik](text_processing.jik) — splitting text, string/vector slices, and comparisons.
+- [utf8.jik](utf8.jik) — count Unicode code points and walk UTF-8 text by byte offset.
+- [textbuf.jik](textbuf.jik) — build UTF-8 text and reuse a buffer for another message.
 - [argparse_demo.jik](argparse_demo.jik) — generated help, parsed arguments, and normalized paths.
 - [process_capture.jik](process_capture.jik) — child-process exit status, stdout, and stderr bytes.
 

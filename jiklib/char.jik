@@ -1,11 +1,18 @@
-//! Wrapper library for functions operating on single-byte character values.
+//! Conversions and character operations on single-byte values.
 //!
-//! These functions are byte-oriented wrappers around the host C library. They
-//! are not Unicode-aware character classification or case-mapping operations.
+//! Classification and case mapping use the host C library.
 
 // -------------------------------------------------------------
 //      API
 // -------------------------------------------------------------
+
+/// Return the unsigned byte value (0 through 255).
+extern func jik_impl_char_to_int as
+    to_int(ch: char) -> int
+
+/// Convert an integer to a byte. Fail for values outside 0 through 255.
+extern throws func jik_impl_char_from_int as
+    from_int(value: int) -> char
 
 /// Wrapper around isdigit.
 ///
@@ -76,6 +83,22 @@ extern func jik_impl_tolower as
 // -------------------------------------------------------------
 
 @embed{C_END}
+
+int32_t
+jik_impl_char_to_int(uint8_t ch)
+{
+    return ch;
+}
+
+uint8_t
+jik_impl_char_from_int(int32_t value, JikError *e)
+{
+    if (value < 0 || value > 255) {
+        jik_error_set(e, 1, "char::from_int: byte out of range");
+        return 0;
+    }
+    return (uint8_t)value;
+}
 
 bool
 jik_impl_isdigit(uint8_t c)

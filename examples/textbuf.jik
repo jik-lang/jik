@@ -1,0 +1,18 @@
+// Build UTF-8 text and reuse the buffer for another message.
+
+use "jik/textbuf"
+
+
+func main():
+    buf := textbuf::new()
+    must buf.append_string("beach ")
+    must buf.push(127796)    // 🌴
+    println(buf.len(), " code points in ", buf.size(), " bytes")
+
+    destination := buf.to_text()
+    buf.clear()
+    must buf.append_string("Off to the ")
+    must buf.append(destination)
+    message := buf.to_text()
+    println(must message.to_string())
+end

@@ -20,6 +20,24 @@ end
 """
     )
 
+    // encoded() borrows the text's region. Only to_bytes(r) can copy out of it.
+    utils::assert_compile_fail_source(ts,
+"""
+use "jik/bytes"
+use "jik/utf8"
+
+func local_bytes(r: Region) -> bytes::Bytes:
+    text := must utf8::from_string("local")
+    return text.encoded()
+end
+
+func main():
+    println(bytes::len(local_bytes()))
+end
+""",
+        "cannot return local allocation"
+    )
+
     // Composite literal cannot transfer a local value into a caller-owned region
     utils::assert_compile_fail_source(ts,
 """

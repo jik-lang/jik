@@ -1,0 +1,68 @@
+//! Growable UTF-8 text, including U+0000.
+
+use "jik/bytes"
+use "jik/utf8"
+
+
+/// Mutable buffer of complete UTF-8 sequences. Treat both fields as internal.
+struct TextBuf:
+    _data: bytes::ByteBuf
+    _count: int
+end
+
+
+/// Create an empty buffer in the requested region.
+func new(r: Region) -> TextBuf:
+    return TextBuf{}[r]
+end
+
+/// Start a buffer with a copy of validated text.
+func from_text(foreign text: utf8::Text, r: Region) -> TextBuf:
+    buf := new(r)
+    bytes::buf_append(buf._data, text._data)
+    buf._count = text.len()
+    return buf
+end
+
+/// Append one Unicode scalar, including U+0000.
+throws func push(buf: TextBuf, value: int):
+    try utf8::_encode(buf._data, value)
+    buf._count += 1
+end
+
+/// Append validated text without scanning it again.
+throws func append(buf: TextBuf, foreign text: utf8::Text):
+    try utf8::_check_size(size(buf), text.size())
+    bytes::buf_append(buf._data, text._data)
+    buf._count += text.len()
+end
+
+/// Validate the entire string before modifying the buffer.
+throws func append_string(buf: TextBuf, foreign s: String):
+    data := bytes::from_string(s)
+    count := try utf8::_validate(data)
+    try utf8::_check_size(size(buf), bytes::len(data))
+    bytes::buf_append(buf._data, data)
+    buf._count += count
+end
+
+/// Return the number of code points.
+func len(buf: TextBuf) -> int:
+    return buf._count
+end
+
+/// Return the number of UTF-8 bytes.
+func size(buf: TextBuf) -> int:
+    return bytes::buf_len(buf._data)
+end
+
+/// Empty the buffer while retaining its capacity for reuse.
+func clear(buf: TextBuf):
+    bytes::buf_clear(buf._data)
+    buf._count = 0
+end
+
+/// Copy the contents to independent text without revalidating them.
+func to_text(foreign buf: TextBuf, r: Region) -> utf8::Text:
+    return utf8::Text{_data = bytes::to_bytes(buf._data, r), _count = buf._count}[r]
+end

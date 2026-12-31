@@ -46,12 +46,16 @@ extern init func jik_impl_bytes_new as
 extern func jik_impl_bytes_from_string as
     from_string(foreign text: String, region: Region) -> Bytes
 
-/// Get the length of a byte sequence.
+/// Get the length of a byte sequence, capped at 2,147,483,647.
 ///
 /// @param bytes Byte sequence.
 /// @returns Number of bytes.
 extern func jik_impl_bytes_len as
     len(bytes: Bytes) -> int
+
+/// Return whether the full byte count fits in a Jik int.
+extern func jik_impl_bytes_len_fits_int as
+    len_fits_int(bytes: Bytes) -> bool
 
 /// Get one byte by index.
 ///
@@ -69,7 +73,7 @@ extern func jik_impl_bytes_get as
 /// @param region Allocation region.
 /// @returns Copied byte range.
 extern func jik_impl_bytes_slice as
-    slice(bytes: Bytes, start: int, stop: int, region: Region) -> Bytes
+    slice(foreign bytes: Bytes, start: int, stop: int, region: Region) -> Bytes
 
 /// Return whether two byte sequences have identical contents.
 ///
@@ -77,7 +81,7 @@ extern func jik_impl_bytes_slice as
 /// @param right Right byte sequence.
 /// @returns `true` if lengths and contents are equal.
 extern func jik_impl_bytes_equals as
-    equals(left: Bytes, right: Bytes) -> bool
+    equals(foreign left: Bytes, foreign right: Bytes) -> bool
 
 /// Convert bytes to lowercase hexadecimal text.
 ///
@@ -85,7 +89,11 @@ extern func jik_impl_bytes_equals as
 /// @param region Allocation region.
 /// @returns Hexadecimal representation.
 extern func jik_impl_bytes_to_hex as
-    to_hex(bytes: Bytes, region: Region) -> String
+    to_hex(foreign bytes: Bytes, region: Region) -> String
+
+/// Copy nonzero bytes into a String without checking their encoding.
+extern throws func jik_impl_bytes_to_string as
+    to_string(foreign bytes: Bytes, region: Region) -> String
 
 /// Convert known ASCII text bytes to a `String`.
 ///
@@ -94,7 +102,7 @@ extern func jik_impl_bytes_to_hex as
 /// @param region Allocation region.
 /// @returns Copied ASCII text.
 extern throws func jik_impl_bytes_to_string_ascii as
-    to_string_ascii(bytes: Bytes, region: Region) -> String
+    to_string_ascii(foreign bytes: Bytes, region: Region) -> String
 
 /// Create an empty mutable byte buffer.
 ///
@@ -114,7 +122,7 @@ extern init func jik_impl_bytes_buf_new as
 extern func jik_impl_bytes_buf_from_string as
     buf_from_string(foreign text: String, region: Region) -> ByteBuf
 
-/// Get the length of a byte buffer.
+/// Get the length of a byte buffer, capped at 2,147,483,647.
 ///
 /// @param buf Byte buffer.
 /// @returns Number of bytes currently stored.
@@ -148,7 +156,7 @@ extern throws func jik_impl_bytes_buf_push_int as
 /// @param buf Byte buffer.
 /// @param bytes Bytes to append.
 extern func jik_impl_bytes_buf_append as
-    buf_append(buf: ByteBuf, bytes: Bytes) -> void
+    buf_append(buf: ByteBuf, foreign bytes: Bytes) -> void
 
 /// Append a string's exact bytes.
 ///
@@ -169,7 +177,7 @@ extern func jik_impl_bytes_buf_clear as
 /// @param region Allocation region.
 /// @returns Copied `Bytes`.
 extern func jik_impl_bytes_to_bytes as
-    to_bytes(buf: ByteBuf, region: Region) -> Bytes
+    to_bytes(foreign buf: ByteBuf, region: Region) -> Bytes
 
 
 // -------------------------------------------------------------
@@ -292,6 +300,12 @@ jik_impl_bytes_len(jik_impl_bytes_Bytes *bytes)
     return jik_impl_bytes_size_to_int(bytes->size);
 }
 
+bool
+jik_impl_bytes_len_fits_int(jik_impl_bytes_Bytes *bytes)
+{
+    return bytes->size <= INT32_MAX;
+}
+
 uint8_t
 jik_impl_bytes_get(jik_impl_bytes_Bytes *bytes, int32_t index)
 {
@@ -346,6 +360,19 @@ jik_impl_bytes_to_hex(jik_impl_bytes_Bytes *bytes, JikRegion *a)
     }
     out[out_size] = '\0';
     return jik_impl_bytes_string_from_raw(out, out_size, a);
+}
+
+JikString *
+jik_impl_bytes_to_string(jik_impl_bytes_Bytes *bytes, JikRegion *a, JikError *e)
+{
+    const uint8_t *nul = bytes->size ? memchr(bytes->data, 0, bytes->size) : NULL;
+    if (nul) {
+        char message[64];
+        snprintf(message, sizeof(message), "NUL at byte offset %zu", (size_t)(nul - bytes->data));
+        jik_error_set(e, 1, message);
+        return NULL;
+    }
+    return jik_impl_bytes_string_from_raw(bytes->data, bytes->size, a);
 }
 
 JikString *

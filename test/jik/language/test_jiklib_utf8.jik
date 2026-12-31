@@ -1,0 +1,342 @@
+use "jik/bytes"
+use "jik/region"
+use "jik/string"
+use "jik/testing" as test
+use "jik/utf8"
+
+// Size checks must reject oversized inputs before reading any payload.
+extern func test_utf8_size_only as size_only(oversized: bool, r: Region) -> bytes::Bytes
+
+@embed{C}
+static struct jik_impl_bytes_Bytes *
+test_utf8_size_only(bool oversized, JikRegion *r)
+{
+    struct jik_impl_bytes_Bytes *data = jik_impl_bytes_new(r);
+    data->size = (size_t)INT32_MAX + (oversized ? 1u : 0u);
+    return data;
+}
+C
+
+func test_size_limits(ts):
+    limit := size_only(false)
+    larger := size_only(true)
+    test::suite_assert(ts, bytes::len_fits_int(limit), site())
+    test::suite_assert(ts, not bytes::len_fits_int(larger), site())
+    test::suite_assert(ts, bytes::len(limit) == bytes::len(larger), site())
+    try utf8::from_bytes(larger):
+        test::suite_assert(ts, false, site())
+    except:
+        test::suite_assert(ts, error_msg() == "utf8: text is too large", site())
+    end
+    full := utf8::Text{_data = limit, _count = 2_147_483_647}
+    try utf8::concat(full, must utf8::from_string("x")):
+        test::suite_assert(ts, false, site())
+    except:
+        test::suite_assert(ts, error_msg() == "utf8: text is too large", site())
+    end
+end
+
+
+func check_decoded(ts, foreign text: utf8::Text, offset: int, codepoint: int, width: int):
+    point := must utf8::codepoint(text, offset)
+    n := must utf8::width(text, offset)
+    test::suite_assert(ts, point == codepoint, site())
+    test::suite_assert(ts, n == width, site())
+    encoded := must utf8::from_codepoint(codepoint)
+    test::suite_assert(ts, encoded.len() == 1 and encoded.size() == width, site())
+    expected := bytes::slice(text.to_bytes(), offset, offset + width)
+    test::suite_assert(ts, bytes::equals(encoded.to_bytes(), expected), site())
+end
+
+
+func check_bad_offset(ts, foreign text: utf8::Text, offset: int):
+    try utf8::codepoint(text, offset):
+        test::suite_assert(ts, false, site())
+    except:
+        expected := concat("utf8::codepoint: invalid byte offset ", string::from_int(offset))
+        test::suite_assert(ts, error_msg() == expected, site())
+    end
+    try utf8::width(text, offset):
+        test::suite_assert(ts, false, site())
+    except:
+        expected := concat("utf8::width: invalid byte offset ", string::from_int(offset))
+        test::suite_assert(ts, error_msg() == expected, site())
+    end
+end
+
+
+func check_mixed(ts, foreign text: utf8::Text):
+    test::suite_assert(ts, utf8::len(text) == 4 and utf8::size(text) == 10, site())
+    check_decoded(ts, text, 0, 65, 1)
+    check_decoded(ts, text, 1, 268, 2)
+    check_decoded(ts, text, 3, 8364, 3)
+    check_decoded(ts, text, 6, 128512, 4)
+    check_bad_offset(ts, text, -1)
+    check_bad_offset(ts, text, 2)
+    check_bad_offset(ts, text, 9)
+    check_bad_offset(ts, text, 10)
+    check_bad_offset(ts, text, 11)
+end
+
+
+func test_boundaries(ts):
+    initial := utf8::Text{}
+    test::suite_assert(ts, utf8::len(initial) == 0 and utf8::size(initial) == 0, site())
+    check_bad_offset(ts, initial, 0)
+    empty := must utf8::from_string("")
+    binary_empty := must utf8::from_bytes(bytes::new())
+    test::suite_assert(ts, utf8::len(empty) == 0 and utf8::size(empty) == 0, site())
+    test::suite_assert(ts, utf8::len(binary_empty) == 0 and utf8::size(binary_empty) == 0, site())
+    check_bad_offset(ts, empty, 0)
+
+    check_mixed(ts, must utf8::from_string("AČ€😀"))
+    raw := bytes::from_string("A\xc4\x8c\xe2\x82\xac\xf0\x9f\x98\x80")
+    check_mixed(ts, must utf8::from_bytes(raw))
+
+    limits := must utf8::from_string("\x7f\xc2\x80\xdf\xbf\xe0\xa0\x80\xed\x9f\xbf\xee\x80\x80\xef\xbf\xbf\xf0\x90\x80\x80\xf4\x8f\xbf\xbf")
+    test::suite_assert(ts, utf8::len(limits) == 9 and utf8::size(limits) == 25, site())
+    check_decoded(ts, limits, 0, 127, 1)
+    check_decoded(ts, limits, 1, 128, 2)
+    check_decoded(ts, limits, 3, 2047, 2)
+    check_decoded(ts, limits, 5, 2048, 3)
+    check_decoded(ts, limits, 8, 55295, 3)
+    check_decoded(ts, limits, 11, 57344, 3)
+    check_decoded(ts, limits, 14, 65535, 3)
+    check_decoded(ts, limits, 17, 65536, 4)
+    check_decoded(ts, limits, 21, 1114111, 4)
+end
+
+
+func check_invalid(ts, foreign s: String, offset: int):
+    expected := concat("utf8: invalid UTF-8 at byte offset ", string::from_int(offset))
+    try utf8::from_string(s):
+        test::suite_assert(ts, false, site())
+    except:
+        test::suite_assert(ts, error_msg() == expected, site())
+    end
+    try utf8::from_bytes(bytes::from_string(s)):
+        test::suite_assert(ts, false, site())
+    except:
+        test::suite_assert(ts, error_msg() == expected, site())
+    end
+end
+
+
+func test_invalid(ts):
+    check_invalid(ts, "\x80", 0)
+    check_invalid(ts, "a\xff", 1)
+    check_invalid(ts, "Č\xe2\x82", 2)
+    check_invalid(ts, "a\xf0\x90\x80", 1)
+    check_invalid(ts, "\xc2!", 0)
+    check_invalid(ts, "\xe2\x82!", 0)
+    check_invalid(ts, "\xf0\x90\x80!", 0)
+    check_invalid(ts, "\xc0\x80", 0)
+    check_invalid(ts, "\xe0\x9f\xbf", 0)
+    check_invalid(ts, "\xf0\x8f\xbf\xbf", 0)
+    check_invalid(ts, "\xed\xa0\x80", 0)
+    check_invalid(ts, "\xed\xbf\xbf", 0)
+    check_invalid(ts, "\xf4\x90\x80\x80", 0)
+    check_invalid(ts, "\xf5\x80\x80\x80", 0)
+    check_invalid(ts, must string::slice("🌴", 0, 1), 0)
+end
+
+
+func make_text(r: Region) -> utf8::Text:
+    buf := bytes::buf_from_string("A")
+    bytes::buf_push(buf, '\0')
+    bytes::buf_push(buf, 'B')
+    return must utf8::from_bytes(bytes::to_bytes(buf), r)
+end
+
+
+func make_string_text(r: Region) -> utf8::Text:
+    local := concat("Č", "aj")
+    return must utf8::from_string(local, r)
+end
+
+
+func check_bad_scalar(ts, value: int):
+    try utf8::from_codepoint(value):
+        test::suite_assert(ts, false, site())
+    except:
+        test::suite_assert(ts, error_code() == 1, site())
+    end
+end
+
+
+func check_bad_range(ts, foreign text: utf8::Text, start: int, stop: int):
+    try text.slice(start, stop):
+        test::suite_assert(ts, false, site())
+    except:
+        test::suite_assert(ts, error_msg() == "utf8::slice: invalid code point range", site())
+    end
+end
+
+
+func check_bad_index(ts, foreign text: utf8::Text, index: int):
+    try text.at(index):
+        test::suite_assert(ts, false, site())
+    except:
+        test::suite_assert(ts, error_code() == 1, site())
+    end
+end
+
+
+func test_text_operations(ts):
+    text := must utf8::from_string("AČ€😀B")
+    test::suite_assert(ts, must text.to_string() == "AČ€😀B", site())
+    part := must text.slice(1, 4)
+    test::suite_assert(ts, must part.to_string() == "Č€😀", site())
+    test::suite_assert(ts, part.len() == 3 and part.size() == 9, site())
+    ch := must text.at(3)
+    test::suite_assert(ts, must ch.to_string() == "😀", site())
+    test::suite_assert(ts, text.equals(must text.slice(0, 5)), site())
+    test::suite_assert(ts, not text.equals(part), site())
+    test::suite_assert(ts, not ch.equals(must utf8::from_string("😁")), site())
+    empty := utf8::Text{}
+    test::suite_assert(ts, must empty.to_string() == "", site())
+    test::suite_assert(ts, empty.equals(must text.slice(5, 5)), site())
+    test::suite_assert(ts, empty.equals(must empty.slice(0, 0)), site())
+    test::suite_assert(ts, len(empty.chars()) == 0 and len(empty.codepoints()) == 0, site())
+    test::suite_assert(ts, text.equals(must utf8::concat(empty, text)), site())
+    test::suite_assert(ts, text.equals(must utf8::concat(text, empty)), site())
+    accent := must utf8::from_string("e\xcc\x81")
+    test::suite_assert(ts, accent.len() == 2 and not accent.equals(must utf8::from_string("é")), site())
+    base := must accent.at(0)
+    mark := must accent.slice(1, 2)
+    test::suite_assert(ts, must base.to_string() == "e", site())
+    test::suite_assert(ts, mark.len() == 1 and must mark.codepoint(0) == 769, site())
+    test::suite_assert(ts, accent.equals(must utf8::concat(base, mark)), site())
+    check_bad_range(ts, text, -1, 0)
+    check_bad_range(ts, text, 2, 1)
+    check_bad_range(ts, text, 0, 6)
+    check_bad_index(ts, text, -1)
+    check_bad_index(ts, text, 5)
+    check_bad_index(ts, empty, 0)
+    check_bad_scalar(ts, -1)
+    check_bad_scalar(ts, 55296)
+    check_bad_scalar(ts, 57343)
+    check_bad_scalar(ts, 1_114_112)
+end
+
+
+func collect_chars(r: Region) -> Vec[utf8::Text]:
+    local := must utf8::from_string("AČ€😀")
+    return local.chars(r)
+end
+
+
+func join_text(foreign prefix: utf8::Text, r: Region) -> utf8::Text:
+    local := must utf8::from_string("😀")
+    return must utf8::concat(prefix, local, r)
+end
+
+
+func test_collections(ts):
+    text := join_text(must utf8::from_string("AČ€"), _)
+    test::suite_assert(ts, must text.to_string() == "AČ€😀", site())
+    test::suite_assert(ts, text.len() == 4 and text.size() == 10, site())
+    chars := collect_chars(_)
+    points := text.codepoints()
+    expected := [65, 268, 8364, 128512]
+    test::suite_assert(ts, len(chars) == 4 and len(points) == 4, site())
+    i := 0
+    while i < 4:
+        test::suite_assert(ts, points[i] == expected[i], site())
+        test::suite_assert(ts, chars[i].equals(must text.at(i)), site())
+        i += 1
+    end
+end
+
+
+func check_nul(ts, foreign text: utf8::Text):
+    try text.to_string():
+        test::suite_assert(ts, false, site())
+    except:
+        test::suite_assert(ts, error_msg() == "utf8::to_string: NUL at byte offset 1", site())
+    end
+    test::suite_assert(ts, bytes::to_hex(text.to_bytes()) == "410042", site())
+    test::suite_assert(ts, bytes::to_hex(text.encoded()) == "410042", site())
+    nul := must utf8::from_codepoint(0)
+    test::suite_assert(ts, nul.equals(must text.at(1)), site())
+    tail := must text.slice(1, 3)
+    test::suite_assert(ts, tail.len() == 2 and bytes::to_hex(tail.to_bytes()) == "0042", site())
+    test::suite_assert(ts, nul.equals(text.chars()[1]), site())
+    test::suite_assert(ts, text.codepoints()[1] == 0, site())
+    both := must utf8::concat(text, nul)
+    test::suite_assert(ts, bytes::to_hex(both.to_bytes()) == "41004200", site())
+end
+
+
+func check_cross_region_equality(ts, foreign text: utf8::Text):
+    local := make_text(_)
+    test::suite_assert(ts, utf8::equals(text, local), site())
+    test::suite_assert(ts, local.equals(text), site())
+
+    // Equal lengths and a shared prefix through NUL still require comparing the tail.
+    prefix := must local.slice(0, 2)
+    different := must utf8::concat(prefix, must utf8::from_string("C"))
+    test::suite_assert(ts, not text.equals(different), site())
+end
+
+
+func test_encoded(ts):
+    empty := utf8::Text{}
+    test::suite_assert(ts, bytes::len(utf8::encoded(empty)) == 0, site())
+    text := must utf8::from_string("🌴")
+    before := region::used_bytes(.text)
+    data := text.encoded()
+    after := region::used_bytes(.text)
+    test::suite_assert(ts, before == after, site())
+    test::suite_assert(ts, bytes::to_hex(data) == "f09f8cb4", site())
+    test::suite_assert(ts, bytes::equals(data, text.to_bytes()), site())
+end
+
+
+struct Extracted:
+    middle: utf8::Text
+    tail: utf8::Text
+    label: String
+    raw: bytes::Bytes
+    points: Vec[int]
+end
+
+func extract(r: Region) -> Extracted:
+    local := must utf8::from_string("A😀B")
+    return Extracted{
+        middle = must local.at(1, r),
+        tail = must local.slice(1, 3, r),
+        label = must local.to_string(r),
+        raw = local.to_bytes(r),
+        points = local.codepoints(r)
+    }[r]
+end
+
+func test_regions(ts):
+    result := extract(_)
+    test::suite_assert(ts, must result.middle.to_string() == "😀", site())
+    test::suite_assert(ts, must result.tail.to_string() == "😀B", site())
+    test::suite_assert(ts, result.label == "A😀B", site())
+    test::suite_assert(ts, bytes::to_hex(result.raw) == "41f09f988042", site())
+    test::suite_assert(ts, len(result.points) == 3 and result.points[1] == 128512, site())
+end
+
+
+func run_tests(ts):
+    println("[test] language/test_jiklib_utf8")
+    test_size_limits(ts)
+    test_regions(ts)
+    test_boundaries(ts)
+    test_invalid(ts)
+    test_text_operations(ts)
+    test_collections(ts)
+    test_encoded(ts)
+    text := make_text(_)
+    check_cross_region_equality(ts, text)
+    check_nul(ts, text)
+    test::suite_assert(ts, utf8::len(text) == 3 and utf8::size(text) == 3, site())
+    check_decoded(ts, text, 0, 65, 1)
+    check_decoded(ts, text, 1, 0, 1)
+    check_decoded(ts, text, 2, 66, 1)
+    check_decoded(ts, make_string_text(_), 0, 268, 2)
+end

@@ -1,15 +1,32 @@
 # char
 
-Wrapper library for functions operating on single-byte character values.
+Conversions and character operations on single-byte values.
 
-These functions are byte-oriented wrappers around the host C library. They are
-not Unicode-aware character classification or case-mapping operations.
+Classification and case mapping use the host C library. For Unicode code
+points in UTF-8 text, use [jik/utf8](utf8.md).
 
 ## Types
 
 _None._
 
 ## Functions
+
+### `to_int(ch: char) -> int`
+
+Return the unsigned byte value of `ch`, from 0 through 255. For example,
+`char::to_int('A')` returns 65 and `char::to_int('\xff')` returns 255.
+
+---
+
+### `throws from_int(value: int) -> char`
+
+Convert a byte value to a character. All values from 0 through 255 round-trip
+through `to_int`, including zero (`'\0'`).
+
+**Throws**
+- If `value` is negative or greater than 255.
+
+---
 
 ### `isalnum(ch: char) -> bool`
 

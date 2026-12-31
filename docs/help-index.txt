@@ -35,3 +35,5 @@ string, jik/string = jiklib/string.md
 sys, system, jik/sys = jiklib/sys.md
 time, timing, jik/time = jiklib/time.md
 testing, tests, test, jik/testing = jiklib/testing.md
+textbuf, text-buffer, jik/textbuf = jiklib/textbuf.md
+utf8, utf-8, jik/utf8 = jiklib/utf8.md

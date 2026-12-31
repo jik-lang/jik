@@ -270,8 +270,41 @@ func test_to_string_ascii_errors(ts):
 end
 
 
+func append_local(buf: bytes::ByteBuf):
+    bytes::buf_append(buf, bytes::from_string("BC"))
+end
+
+func snapshot(r: Region) -> bytes::Bytes:
+    buf := bytes::buf_from_string("A")
+    append_local(buf)
+    return bytes::to_bytes(buf, r)
+end
+
+func check_foreign(ts, foreign data: bytes::Bytes):
+    test::suite_assert(ts, bytes::len_fits_int(data), site())
+    test::suite_assert(ts, bytes::equals(data, bytes::from_string("ABC")), site())
+    test::suite_assert(ts, bytes::to_hex(data) == "414243", site())
+    test::suite_assert(ts, must bytes::to_string_ascii(data) == "ABC", site())
+    test::suite_assert(ts, must bytes::to_string(data) == "ABC", site())
+end
+
+func test_conversion(ts):
+    check_foreign(ts, snapshot(_))
+    test::suite_assert(ts, must bytes::to_string(bytes::new()) == "", site())
+    raw := bytes::from_string("Č\xff")
+    test::suite_assert(ts, must bytes::to_string(raw) == "Č\xff", site())
+    buf := bytes::buf_from_string("Č")
+    bytes::buf_push(buf, '\0')
+    try bytes::to_string(bytes::to_bytes(buf)):
+        test::suite_assert(ts, false, site())
+    except:
+        test::suite_assert(ts, error_msg() == "NUL at byte offset 2", site())
+    end
+end
+
 func run_tests(ts):
     println("[test] language/test_jiklib_bytes")
+    test_conversion(ts)
     test_empty(ts)
     test_default_init(ts)
     test_composite_interop(ts)

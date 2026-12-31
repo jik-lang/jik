@@ -1,0 +1,302 @@
+//! Validated UTF-8 text. Offsets and widths are measured in bytes.
+
+use "jik/bytes"
+use "jik/char"
+use "jik/strbuf"
+use "jik/string"
+
+
+/// UTF-8 text, including U+0000. Treat both fields as internal.
+struct Text:
+    _data: bytes::Bytes
+    _count: int
+end
+
+/// Validate and copy a string. Errors identify the first malformed sequence.
+throws func from_string(foreign s: String, r: Region) -> Text:
+    text := try from_bytes(bytes::from_string(s), r)
+    return text
+end
+
+/// Validate and copy bytes, preserving embedded zero bytes.
+throws func from_bytes(foreign data: bytes::Bytes, r: Region) -> Text:
+    count := try _validate(data)
+    return Text{_data = bytes::slice(data, 0, bytes::len(data), r), _count = count}[r]
+end
+
+// Shared with jik/textbuf. Count code points without creating a Text.
+throws func _validate(data: bytes::Bytes) -> int:
+    if not bytes::len_fits_int(data):
+        try _too_large()
+    end
+
+    n := bytes::len(data)
+    count := 0
+    offset := 0
+    while offset < n:
+        first := char::to_int(bytes::get(data, offset))
+        w := _lead_width(first)
+        if _read(data, offset, first, w) < 0:
+            fail(_message("utf8: invalid UTF-8 at byte offset ", offset))
+        end
+        offset += w
+        count += 1
+    end
+    return count
+end
+
+/// Return the number of Unicode code points.
+func len(text: Text) -> int:
+    return text._count
+end
+
+/// Return the number of UTF-8 bytes.
+func size(text: Text) -> int:
+    return bytes::len(text._data)
+end
+
+/// Return the Unicode scalar value starting at a zero-based byte offset.
+throws func codepoint(text: Text, offset: int) -> int:
+    if offset >= 0 and offset < size(text):
+        first := char::to_int(bytes::get(text._data, offset))
+        value := _read(text._data, offset, first, _lead_width(first))
+        if value >= 0:
+            return value
+        end
+    end
+    try _invalid_codepoint_offset(offset)
+    return 0
+end
+
+/// Return the encoded width in bytes at a zero-based byte offset.
+throws func width(text: Text, offset: int) -> int:
+    if offset >= 0 and offset < size(text):
+        w := _lead_width(char::to_int(bytes::get(text._data, offset)))
+        if w > 0:
+            return w
+        end
+    end
+    try _invalid_width_offset(offset)
+    return 0
+end
+
+
+/// Encode one Unicode scalar value, including U+0000.
+throws func from_codepoint(value: int, r: Region) -> Text:
+    buf := bytes::buf_new()
+    try _encode(buf, value):
+        return Text{_data = bytes::to_bytes(buf, r), _count = 1}[r]
+    except:
+        fail(_message("utf8::from_codepoint: invalid scalar value ", value))
+    end
+end
+
+// Append one complete sequence. Validate the scalar and size before writing.
+throws func _encode(buf: bytes::ByteBuf, value: int):
+    if value < 0 or value > 1_114_111 or (value >= 55296 and value <= 57343):
+        try _invalid_scalar(value)
+    end
+    // Each continuation byte carries six bits, so each adds a factor of 64.
+    prefix := 0
+    divisor := 1
+    w := 1
+    if value >= 65536:
+        prefix = 240
+        divisor = 262144
+        w = 4
+    elif value >= 2048:
+        prefix = 224
+        divisor = 4096
+        w = 3
+    elif value >= 128:
+        prefix = 192
+        divisor = 64
+        w = 2
+    end
+    try _check_size(bytes::buf_len(buf), w)
+    bytes::buf_push(buf, must char::from_int(prefix + value / divisor))
+    while divisor > 1:
+        divisor = divisor / 64
+        bytes::buf_push(buf, must char::from_int(128 + (value / divisor) % 64))
+    end
+end
+
+/// Copy the text into a String, which cannot contain U+0000.
+throws func to_string(foreign text: Text, r: Region) -> String:
+    try result := bytes::to_string(text._data, r):
+        return result
+    except:
+        message := strbuf::new("utf8::to_string: ")
+        strbuf::append(message, error_msg())
+        fail(strbuf::to_string(message))
+    end
+end
+
+/// Return the immutable UTF-8 bytes in the text's own region without copying.
+func encoded(text: Text) -> bytes::Bytes:
+    return text._data
+end
+
+/// Copy the encoded bytes, preserving U+0000.
+func to_bytes(foreign text: Text, r: Region) -> bytes::Bytes:
+    return bytes::slice(text._data, 0, size(text), r)
+end
+
+/// Return one code point as Text, using a zero-based code point index.
+throws func at(foreign text: Text, index: int, r: Region) -> Text:
+    if index < 0 or index >= text._count:
+        fail(_message("utf8::at: invalid code point index ", index))
+    end
+    part := try slice(text, index, index + 1, r)
+    return part
+end
+
+/// Copy code points from start (inclusive) to stop (exclusive).
+throws func slice(foreign text: Text, start: int, stop: int, r: Region) -> Text:
+    if start < 0 or stop < start or stop > text._count:
+        fail("utf8::slice: invalid code point range")
+    end
+    if start == stop:
+        return Text{}[r]
+    end
+    first := _advance(text, 0, start)
+    last := _advance(text, first, stop - start)
+    return Text{_data = bytes::slice(text._data, first, last, r), _count = stop - start}[r]
+end
+
+func _advance(text: Text, offset: int, count: int) -> int:
+    pos := offset
+    i := 0
+    while i < count:
+        pos += must width(text, pos)
+        i += 1
+    end
+    return pos
+end
+
+/// Compare exact UTF-8 bytes without normalization.
+func equals(foreign left: Text, foreign right: Text) -> bool:
+    return bytes::equals(left._data, right._data)
+end
+
+/// Join two validated texts without revalidating their bytes.
+throws func concat(foreign left: Text, foreign right: Text, r: Region) -> Text:
+    try _check_size(size(left), size(right))
+    buf := bytes::buf_new()
+    bytes::buf_append(buf, left._data)
+    bytes::buf_append(buf, right._data)
+    return Text{_data = bytes::to_bytes(buf, r), _count = left._count + right._count}[r]
+end
+
+/// Collect Unicode scalar values in text order.
+func codepoints(foreign text: Text, r: Region) -> Vec[int]:
+    result := [text._count of 0][r]
+    offset := 0
+    i := 0
+    while i < text._count:
+        first := char::to_int(bytes::get(text._data, offset))
+        w := _lead_width(first)
+        result[i] = _read(text._data, offset, first, w)
+        offset += w
+        i += 1
+    end
+    return result
+end
+
+/// Collect one Text per code point in a single pass.
+func chars(foreign text: Text, r: Region) -> Vec[Text]:
+    // Reuse one empty value while reserving all slots in the result region.
+    empty := Text{}[r]
+    result := [text._count of empty][r]
+    offset := 0
+    i := 0
+    while i < text._count:
+        next := offset + must width(text, offset)
+        result[i] = Text{_data = bytes::slice(text._data, offset, next, r), _count = 1}[r]
+        offset = next
+        i += 1
+    end
+    return result
+end
+
+throws func _check_size(current: int, added: int):
+    if current > 2_147_483_647 - added:
+        try _too_large()
+    end
+end
+
+// Isolate error strings so successful reads and pushes need no temporary regions.
+throws func _invalid_codepoint_offset(offset: int):
+    fail(_message("utf8::codepoint: invalid byte offset ", offset))
+end
+
+throws func _invalid_width_offset(offset: int):
+    fail(_message("utf8::width: invalid byte offset ", offset))
+end
+
+throws func _too_large():
+    fail("utf8: text is too large")
+end
+
+throws func _invalid_scalar(value: int):
+    fail(_message("utf8: invalid scalar value ", value))
+end
+
+func _message(foreign prefix: String, value: int, r: Region) -> String:
+    buf := strbuf::new(prefix)
+    strbuf::append(buf, string::from_int(value))
+    return strbuf::to_string(buf, r)
+end
+
+
+// Zero marks a continuation byte or an invalid leading byte.
+func _lead_width(first: int) -> int:
+    if first < 128:
+        return 1
+    elif first < 194:
+        return 0
+    elif first < 224:
+        return 2
+    elif first < 240:
+        return 3
+    elif first <= 244:
+        return 4
+    end
+    return 0
+end
+
+
+// Return -1 for a malformed sequence. Subtract the prefix bits from each
+// byte and append six payload bits per continuation byte.
+func _read(data: bytes::Bytes, offset: int, first: int, w: int) -> int:
+    if w == 1:
+        return first
+    end
+    if w == 0 or w > bytes::len(data) - offset:
+        return -1
+    end
+    value := first - 192
+    if w == 3:
+        value = first - 224
+    elif w == 4:
+        value = first - 240
+    end
+    i := 1
+    while i < w:
+        b := char::to_int(bytes::get(data, offset + i))
+        if b < 128 or b >= 192:
+            return -1
+        end
+        value = value * 64 + (b - 128)
+        i += 1
+    end
+
+    // Reject overlong sequences, surrogates and values above U+10FFFF.
+    if (w == 3 and value < 2048) or (w == 4 and value < 65536):
+        return -1
+    end
+    if (value >= 55296 and value <= 57343) or value > 1_114_111:
+        return -1
+    end
+    return value
+end

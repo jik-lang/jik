@@ -21,6 +21,8 @@ use "test_jiklib_fs"
 use "test_jiklib_string"
 use "test_jiklib_strbuf"
 use "test_jiklib_bytes"
+use "test_jiklib_utf8"
+use "test_jiklib_textbuf"
 use "test_jiklib_path"
 use "test_jiklib_rand"
 use "test_jiklib_math"
@@ -74,6 +76,8 @@ func run_tests(ts):
     test_jiklib_string::run_tests(ts)
     test_jiklib_strbuf::run_tests(ts)
     test_jiklib_bytes::run_tests(ts)
+    test_jiklib_utf8::run_tests(ts)
+    test_jiklib_textbuf::run_tests(ts)
     test_jiklib_path::run_tests(ts)
     test_jiklib_rand::run_tests(ts)
     test_jiklib_math::run_tests(ts)

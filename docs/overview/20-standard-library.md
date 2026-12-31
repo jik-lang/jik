@@ -10,6 +10,8 @@ strings, input/output, math, randomness, and testing.
 - [jik::bytes](../jiklib/bytes.md) - binary-safe byte sequences and buffers
 - [jik::string](../jiklib/string.md) - string operations
 - [jik::strbuf](../jiklib/strbuf.md) - mutable string buffer support
+- [jik::utf8](../jiklib/utf8.md) - UTF-8 validation, conversion, indexing, slicing, and code point operations
+- [jik::textbuf](../jiklib/textbuf.md) - build validated UTF-8 text from strings, code points, and existing text
 - [jik::fs](../jiklib/fs.md) - filesystem operations
 - [jik::io](../jiklib/io.md) - file and stream I/O
 - [jik::region](../jiklib/region.md) - region allocator diagnostics
